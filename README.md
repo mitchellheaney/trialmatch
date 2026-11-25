@@ -14,10 +14,12 @@ worker, evals and database are still to come.
 
 ## Run locally
 
+Requires Node.js 22+ and [pnpm](https://pnpm.io) (`corepack enable` picks up
+the pinned version from `package.json`).
+
 ```bash
-cd apps/web
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Then open http://localhost:3000.
@@ -25,4 +27,5 @@ Then open http://localhost:3000.
 ## Deploying
 
 The web app deploys to Vercel. In the Vercel project settings, set the
-**Root Directory** to `apps/web`.
+**Root Directory** to `apps/web`. Vercel detects pnpm from the root
+`pnpm-lock.yaml` and installs the workspace automatically.

@@ -8,3 +8,9 @@
 
 # local planning documents (kept out of the repo)
 *.pdf
+
+# dependencies
+node_modules/
+
+# local project spec
+plan.md

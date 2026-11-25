@@ -18,8 +18,18 @@ Monorepo. Only `apps/web` exists so far; the rest is planned.
 | `supabase/migrations` | Postgres schema, pgvector, hybrid search SQL             | Planned  |
 | `infra/`              | GCP and deployment config                                | Planned  |
 
-Run the web app: `cd apps/web && npm install && npm run dev`.
-Before committing web changes, run `npm run lint` and `npm run build` in `apps/web`.
+### Package manager: pnpm only
+
+The JavaScript side is a pnpm workspace (`pnpm-workspace.yaml` at the root,
+version pinned by `packageManager` in the root `package.json`). Do not use
+`npm` or `yarn`, and never commit a `package-lock.json` or `yarn.lock`; the
+only lockfile is the root `pnpm-lock.yaml`.
+
+- Install everything: `pnpm install` (from the repo root)
+- Run the web app: `pnpm dev`
+- Add a dependency to the web app: `pnpm --filter @trialmatch/web add <pkg>`
+  (`add -D` for dev dependencies)
+- Before committing web changes, run `pnpm lint` and `pnpm build` from the root.
 
 ## Guardrails
 
