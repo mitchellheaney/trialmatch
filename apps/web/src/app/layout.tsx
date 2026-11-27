@@ -24,18 +24,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col">
         <div
           role="note"
-          className="bg-amber-50 px-4 py-2 text-center text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100"
+          className="bg-notice-soft px-4 py-2 text-center text-sm text-notice"
         >
           Portfolio demo only. Not medical advice. Uses synthetic and TREC
           benchmark patients, never real patient data.
         </div>
-        <header className="border-b border-black/10 px-6 py-4 dark:border-white/10">
-          <span className="text-lg font-semibold tracking-tight">
-            TrialMatch
-          </span>
+        <header className="border-b border-border bg-surface">
+          <div className="mx-auto flex w-full max-w-3xl items-center px-6 py-4">
+            <span className="text-lg font-semibold tracking-tight">
+              Trial<span className="text-accent">Match</span>
+            </span>
+          </div>
         </header>
         {children}
       </body>

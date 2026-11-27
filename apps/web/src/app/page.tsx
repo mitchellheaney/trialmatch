@@ -1,37 +1,41 @@
+import { Button } from "@/components/ui/Button";
+import { Textarea } from "@/components/ui/Textarea";
+
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-8 px-6 py-16">
       <section className="flex flex-col gap-3">
-        <h1 className="text-3xl font-semibold tracking-tight">
+        <h1 className="text-3xl font-semibold tracking-tight text-balance">
           Find clinical trials for a patient
         </h1>
-        <p className="text-lg leading-8 text-zinc-600 dark:text-zinc-400">
+        <p className="text-lg leading-8 text-pretty text-muted">
           Paste a patient note to get a ranked list of trials the patient may
           qualify for, with each inclusion and exclusion criterion checked
           against the note.
         </p>
       </section>
 
-      <form className="flex flex-col gap-4">
+      <form className="flex flex-col gap-4 rounded-xl border border-border bg-surface p-6 shadow-sm">
         <label htmlFor="patient-note" className="text-sm font-medium">
           Patient note
         </label>
-        <textarea
+        <Textarea
           id="patient-note"
           name="patientNote"
           rows={10}
           placeholder="e.g. 58-year-old woman with stage III non-small cell lung cancer, EGFR-negative, previously treated with carboplatin..."
-          className="w-full rounded-lg border border-black/15 bg-transparent p-4 font-mono text-sm outline-none focus:border-black/40 dark:border-white/20 dark:focus:border-white/50"
+          className="font-mono"
         />
-        <div className="flex items-center gap-4">
-          <button
+        <div className="flex flex-wrap items-center gap-4">
+          <Button
             type="submit"
+            size="lg"
             disabled
-            className="h-11 rounded-full bg-foreground px-6 font-medium text-background disabled:cursor-not-allowed disabled:opacity-40"
+            aria-describedby="match-status"
           >
             Find matching trials
-          </button>
-          <span className="text-sm text-zinc-500">
+          </Button>
+          <span id="match-status" className="text-sm text-muted">
             Matching is not connected yet.
           </span>
         </div>

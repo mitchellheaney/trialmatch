@@ -48,6 +48,22 @@ commit a `requirements.txt`. Run these from `apps/agent`:
 - Before committing agent changes, run `uv run ruff check .`,
   `uv run ruff format --check .` and `uv run pytest`.
 
+## Code conventions
+
+### Web (`apps/web`)
+
+- React components use PascalCase for both the component and its file:
+  `VerdictBadge` lives in `src/components/ui/VerdictBadge.tsx`. One exported
+  component per file, named exactly like the file. Import with the same casing
+  (`@/components/ui/VerdictBadge`); macOS is case-insensitive but Linux CI and
+  Vercel are not.
+- Next.js route files keep the names the framework requires (`page.tsx`,
+  `layout.tsx`, `route.ts`, ...). Non-component modules such as helpers and
+  hooks use lowercase or camelCase (`src/lib/cn.ts`).
+- Style with Tailwind utilities on the semantic tokens defined in
+  `src/app/globals.css` (`bg-surface`, `text-muted`, `text-eligible`, ...), not
+  raw palette colours, and combine classes with `cn()` from `@/lib/cn`.
+
 ## Guardrails
 
 - This is a demo, not medical advice. The disclaimer banner must stay visible on

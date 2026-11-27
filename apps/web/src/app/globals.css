@@ -1,26 +1,120 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens.
+ *
+ * Components use semantic utilities (bg-surface, text-muted, border-border,
+ * bg-eligible-soft, ...) instead of raw palette colours, so light and dark
+ * mode are handled here once and components never need `dark:` variants
+ * for colour.
+ *
+ * Dark mode follows the OS by default. Setting data-theme="light" or
+ * data-theme="dark" on <html> overrides it, ready for a future toggle.
+ */
+
+@custom-variant dark {
+  &:where(:root[data-theme="dark"], :root[data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(
+      :root:not([data-theme="light"]),
+      :root:not([data-theme="light"]) *
+    ) {
+      @slot;
+    }
+  }
+}
+
+/*
+ * Each token is light-dark(<light>, <dark>). The active value follows
+ * `color-scheme`: the OS setting by default, or forced by data-theme.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+
+  --background: light-dark(oklch(0.985 0.002 247), oklch(0.16 0.01 257));
+  --foreground: light-dark(oklch(0.21 0.02 257), oklch(0.95 0.005 247));
+  --surface: light-dark(oklch(1 0 0), oklch(0.2 0.012 257));
+  --surface-muted: light-dark(oklch(0.965 0.004 247), oklch(0.24 0.012 257));
+  --muted: light-dark(oklch(0.5 0.02 257), oklch(0.7 0.015 257));
+  --border: light-dark(oklch(0.91 0.006 247), oklch(0.3 0.012 257));
+  --border-strong: light-dark(oklch(0.62 0.01 247), oklch(0.55 0.015 257));
+
+  /* Brand: a calm clinical teal. */
+  --accent: light-dark(oklch(0.52 0.1 190), oklch(0.72 0.11 190));
+  --accent-hover: light-dark(oklch(0.46 0.1 190), oklch(0.78 0.1 190));
+  --accent-foreground: light-dark(oklch(0.99 0.01 190), oklch(0.18 0.03 190));
+  --ring: light-dark(oklch(0.55 0.11 190), oklch(0.72 0.11 190));
+
+  /* Eligibility verdicts, matching the TREC grades plus "unknown". */
+  --eligible: light-dark(oklch(0.45 0.12 152), oklch(0.8 0.13 152));
+  --eligible-soft: light-dark(oklch(0.95 0.04 152), oklch(0.3 0.06 152));
+  --excluded: light-dark(oklch(0.5 0.17 25), oklch(0.76 0.13 25));
+  --excluded-soft: light-dark(oklch(0.95 0.03 25), oklch(0.3 0.07 25));
+  --unknown: light-dark(oklch(0.48 0.02 257), oklch(0.78 0.015 257));
+  --unknown-soft: light-dark(oklch(0.95 0.005 257), oklch(0.28 0.01 257));
+
+  /* Demo disclaimer banner. */
+  --notice: light-dark(oklch(0.4 0.09 70), oklch(0.88 0.1 85));
+  --notice-soft: light-dark(oklch(0.97 0.04 90), oklch(0.28 0.05 70));
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+
+  --color-eligible: var(--eligible);
+  --color-eligible-soft: var(--eligible-soft);
+  --color-excluded: var(--excluded);
+  --color-excluded-soft: var(--excluded-soft);
+  --color-unknown: var(--unknown);
+  --color-unknown-soft: var(--unknown-soft);
+
+  --color-notice: var(--notice);
+  --color-notice-soft: var(--notice-soft);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  /* Make the default border colour the token, not currentColor. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  ::selection {
+    @apply bg-accent/20;
+  }
 }

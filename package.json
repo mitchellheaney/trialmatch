@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "pnpm --filter @trialmatch/web dev",
     "build": "pnpm --filter @trialmatch/web build",
-    "lint": "pnpm --filter @trialmatch/web lint"
+    "lint": "pnpm --filter @trialmatch/web lint",
+    "format": "pnpm --filter @trialmatch/web format",
+    "format:check": "pnpm --filter @trialmatch/web format:check"
   }
 }
