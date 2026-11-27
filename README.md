@@ -65,7 +65,7 @@ Production and Preview (the build fails if any is missing, see
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
 
 Database migrations go to the hosted Supabase project with
-`supabase link --project-ref <ref>` (once) and `supabase db push`, run before
+`supabase link --project-ref <ref>` (once) and `supabase db push --remote`, run before
 deploying code that needs the new schema. Hosted auth
 settings (providers, redirect URLs, email templates, SMTP) live in the Supabase
 dashboard; `supabase/config.jsonc` only configures the local stack.

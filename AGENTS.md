@@ -67,7 +67,7 @@ triggers, pgvector and pg_cron, and the Python agent shares it.
 4. `pnpm db:test` runs the pgTAP tests. Add tests for new policies.
 5. `pnpm db:types` regenerates `apps/web/src/server/db/types.ts`
    (kysely-codegen, camelCase). Commit it with the migration.
-6. Deploy: `supabase db push` to the linked hosted project, **before** deploying
+6. Deploy: `supabase db push --remote` to the linked hosted project, **before** deploying
    web code that depends on it. Migrations must be additive or backwards
    compatible with the code currently live.
 
