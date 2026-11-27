@@ -7,16 +7,20 @@ LLM agents, evals, caching, observability and async infrastructure.
 
 ## Repository layout
 
-Monorepo. Only `apps/web` exists so far; the rest is planned.
+Monorepo. `apps/web` and an `apps/agent` skeleton exist; the rest is planned.
 
-| Path                  | What                                                     | Status   |
-| --------------------- | -------------------------------------------------------- | -------- |
-| `apps/web`            | Next.js (App Router) + TypeScript + Tailwind, on Vercel  | Started  |
-| `services/api`        | FastAPI + LangGraph match API on Cloud Run               | Planned  |
-| `services/worker`     | Eligibility checks, embeddings, PDF parsing on Cloud Run | Planned  |
-| `evals/`              | ranx harness, TREC 2021/2022 evals                       | Planned  |
-| `supabase/migrations` | Postgres schema, pgvector, hybrid search SQL             | Planned  |
-| `infra/`              | GCP and deployment config                                | Planned  |
+| Path                  | What                                                          | Status  |
+| --------------------- | ------------------------------------------------------------- | ------- |
+| `apps/web`            | Next.js (App Router) + TypeScript + Tailwind, on Vercel       | Started |
+| `apps/agent`          | Python FastAPI + LangGraph agent service, on Modal            | Started |
+| `evals/`              | ranx harness, TREC 2021/2022 evals (imports `apps/agent`)     | Planned |
+| `supabase/migrations` | Postgres schema, pgvector, hybrid search SQL                  | Planned |
+
+How it fits together: the browser talks to `apps/web`. Its route handlers check
+the Supabase session and call `apps/agent` over HTTP (`AGENT_URL`). The agent
+runs the long matching pipeline on Modal (including GPU embedder and reranker
+functions in the same Modal app), writes progress to Supabase, and the browser
+follows along over Supabase Realtime.
 
 ### Package manager: pnpm only
 
@@ -31,6 +35,19 @@ only lockfile is the root `pnpm-lock.yaml`.
   (`add -D` for dev dependencies)
 - Before committing web changes, run `pnpm lint` and `pnpm build` from the root.
 
+### Python: uv only
+
+`apps/agent` is a uv project (`pyproject.toml` + `uv.lock`, Python pinned in
+`.python-version`). It is not part of the pnpm workspace. Do not use `pip` or
+commit a `requirements.txt`. Run these from `apps/agent`:
+
+- Install: `uv sync`
+- Run locally: `uv run uvicorn trialmatch_agent.api:app --reload --port 8000`
+- Run on Modal with a dev URL: `uv run modal serve modal_app.py`
+- Add a dependency: `uv add <pkg>` (`uv add --dev` for dev tools)
+- Before committing agent changes, run `uv run ruff check .`,
+  `uv run ruff format --check .` and `uv run pytest`.
+
 ## Guardrails
 
 - This is a demo, not medical advice. The disclaimer banner must stay visible on
@@ -39,7 +56,7 @@ only lockfile is the root `pnpm-lock.yaml`.
 - When there is no evidence for an eligibility criterion, the verdict is
   "unknown". The checker never guesses.
 - Never commit secrets. `.env*` files are gitignored; keys live in Vercel,
-  Supabase and GCP Secret Manager.
+  Supabase and Modal Secrets.
 
 ## Git and commit conventions
 

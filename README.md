@@ -9,23 +9,38 @@ against NIST's graded TREC Clinical Trials labels.
 
 ## Status
 
-Phase 0: skeleton. The Next.js web app in `apps/web` is set up; the API,
-worker, evals and database are still to come.
+Phase 0: skeleton. The Next.js web app (`apps/web`) and the agent service
+(`apps/agent`, with a `/health` route) are set up; the pipeline, evals and
+database are still to come.
 
 ## Run locally
 
-Requires Node.js 22+ and [pnpm](https://pnpm.io) (`corepack enable` picks up
-the pinned version from `package.json`).
+Requires Node.js 22+, [pnpm](https://pnpm.io) (`corepack enable` picks up
+the pinned version from `package.json`) and [uv](https://docs.astral.sh/uv/)
+for the Python agent.
+
+Web app:
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev                # http://localhost:3000
 ```
 
-Then open http://localhost:3000.
+Agent service, in a second terminal:
+
+```bash
+cd apps/agent
+uv sync
+uv run uvicorn trialmatch_agent.api:app --reload --port 8000
+curl http://localhost:8000/health
+```
 
 ## Deploying
 
 The web app deploys to Vercel. In the Vercel project settings, set the
 **Root Directory** to `apps/web`. Vercel detects pnpm from the root
 `pnpm-lock.yaml` and installs the workspace automatically.
+
+The agent service deploys to Modal: `cd apps/agent && uv run modal deploy
+modal_app.py` (run `uv run modal setup` once to log in). Set the deployed URL as
+`AGENT_URL` in Vercel.
