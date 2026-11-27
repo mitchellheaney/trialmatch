@@ -1,7 +1,9 @@
 import type { NextConfig } from "next";
 
+// Validate env vars at build time.
+import "./src/env";
+
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

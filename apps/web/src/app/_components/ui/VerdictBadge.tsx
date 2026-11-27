@@ -1,6 +1,6 @@
 import type { ComponentProps } from "react";
 
-import { cn } from "@/lib/cn";
+import { cn } from "~/lib/cn";
 
 /** The checker's verdict for one eligibility criterion. */
 export type Verdict = "eligible" | "excluded" | "unknown";

@@ -10,6 +10,12 @@
     "build": "pnpm --filter @trialmatch/web build",
     "lint": "pnpm --filter @trialmatch/web lint",
     "format": "pnpm --filter @trialmatch/web format",
-    "format:check": "pnpm --filter @trialmatch/web format:check"
+    "format:check": "pnpm --filter @trialmatch/web format:check",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:types": "pnpm --filter @trialmatch/web db:types",
+    "typecheck": "pnpm --filter @trialmatch/web typecheck"
   }
 }

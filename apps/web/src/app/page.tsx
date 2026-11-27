@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/Button";
-import { Textarea } from "@/components/ui/Textarea";
+import { Button } from "~/app/_components/ui/Button";
+import { Textarea } from "~/app/_components/ui/Textarea";
 
 export default function Home() {
   return (

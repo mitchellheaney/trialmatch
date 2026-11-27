@@ -5,6 +5,7 @@
 
 # env files
 .env*
+!.env.example
 
 # local planning documents (kept out of the repo)
 *.pdf

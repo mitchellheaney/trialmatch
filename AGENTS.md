@@ -7,17 +7,19 @@ LLM agents, evals, caching, observability and async infrastructure.
 
 ## Repository layout
 
-Monorepo. `apps/web` and an `apps/agent` skeleton exist; the rest is planned.
+Monorepo. `apps/web`, an `apps/agent` skeleton and the first migrations exist;
+the rest is planned.
 
 | Path                  | What                                                          | Status  |
 | --------------------- | ------------------------------------------------------------- | ------- |
-| `apps/web`            | Next.js (App Router) + TypeScript + Tailwind, on Vercel       | Started |
+| `apps/web`            | T3-style Next.js: tRPC, Kysely, Tailwind, env.ts, on Vercel   | Started |
 | `apps/agent`          | Python FastAPI + LangGraph agent service, on Modal            | Started |
 | `evals/`              | ranx harness, TREC 2021/2022 evals (imports `apps/agent`)     | Planned |
-| `supabase/migrations` | Postgres schema, pgvector, hybrid search SQL                  | Planned |
+| `supabase/migrations` | Postgres schema, RLS, pgvector, hybrid search SQL             | Started |
 
-How it fits together: the browser talks to `apps/web`. Its route handlers check
-the Supabase session and call `apps/agent` over HTTP (`AGENT_URL`). The agent
+How it fits together: the browser talks to `apps/web`, mostly through tRPC
+procedures that check the Supabase session and query Postgres with Kysely. They
+call `apps/agent` over HTTP (`AGENT_URL`). The agent
 runs the long matching pipeline on Modal (including GPU embedder and reranker
 functions in the same Modal app), writes progress to Supabase, and the browser
 follows along over Supabase Realtime.
@@ -48,21 +50,93 @@ commit a `requirements.txt`. Run these from `apps/agent`:
 - Before committing agent changes, run `uv run ruff check .`,
   `uv run ruff format --check .` and `uv run pytest`.
 
+### Database: SQL migrations (Supabase CLI) + Kysely
+
+The schema is owned by plain SQL migrations in `supabase/migrations`, applied by
+the Supabase CLI (installed with Homebrew, not npm). Kysely is only the query
+builder: there are no Kysely migrations, and its types are generated from the
+migrated database. SQL is the source of truth because the schema needs RLS,
+triggers, pgvector and pg_cron, and the Python agent shares it.
+
+`supabase/` also holds the local stack config (`config.jsonc`), pgTAP tests
+(`supabase/tests/database`) and email templates. From the repo root:
+
+1. `pnpm db:start` once (Docker; `pnpm db:stop` to stop).
+2. `supabase migration new <name>` and write the SQL.
+3. `pnpm db:reset` rebuilds the local database from all migrations.
+4. `pnpm db:test` runs the pgTAP tests. Add tests for new policies.
+5. `pnpm db:types` regenerates `apps/web/src/server/db/types.ts`
+   (kysely-codegen, camelCase). Commit it with the migration.
+6. Deploy: `supabase db push` to the linked hosted project, **before** deploying
+   web code that depends on it. Migrations must be additive or backwards
+   compatible with the code currently live.
+
+Rules:
+
+- Never edit a migration that has been pushed or merged; add a new one.
+- Every new table gets RLS enabled in the same migration, even though Kysely
+  bypasses it, so the Supabase Data API and Realtime stay locked down.
+- Internals the browser must never reach go in the `private` schema.
+- Functions `set search_path = ''`; `security definer` ones revoke `execute`
+  from `public`, `anon` and `authenticated` unless they are meant to be called.
+
+### Auth
+
+- Supabase Auth with Google and email + password. Auth calls (sign-in, sign-up,
+  OAuth) run in the browser through `~/lib/supabase/client`, so Supabase's
+  per-IP rate limits apply to the user, not to Vercel's servers. Supabase is
+  used for auth only; app data goes through tRPC and Kysely.
+- On the server, identify the user with `getCurrentUser()` / `requireUser()`
+  from `~/server/auth` (they use `auth.getClaims()`). Never trust
+  `auth.getSession()` on the server. `src/proxy.ts` refreshes the session and
+  redirects signed-out users, but every page, procedure, Server Action and
+  route handler still checks the user itself.
+- Pass every `?next=` redirect through `safeNext()` from `~/lib/safeNext`.
+
 ## Code conventions
 
-### Web (`apps/web`)
+### Web (`apps/web`): T3 layout
+
+```
+src/
+  env.ts                 typed env vars (@t3-oss/env-nextjs); import `env`, not process.env
+  proxy.ts               session refresh + redirects for protected pages
+  app/                   routes; app/_components/ for components (ui/, auth/, account/)
+  server/
+    api/trpc.ts          context (db, user) and publicProcedure / protectedProcedure
+    api/root.ts          registers routers from api/routers/
+    db/index.ts          Kysely client; db/types.ts is generated (pnpm db:types)
+    auth.ts              getCurrentUser / requireUser
+    rateLimit.ts         checkRateLimit (calls private.check_rate_limit)
+    supabase/            server-side Supabase clients (auth only)
+  trpc/                  react.tsx (useTRPC, provider), server.tsx (trpc, prefetch, HydrateClient)
+  lib/                   client-safe helpers (cn, safeNext, supabase/client)
+  styles/globals.css     Tailwind theme and tokens
+```
+
+- Data access is a tRPC procedure in `src/server/api/routers/`. Kysely connects
+  as the database owner and **bypasses RLS**, so every query in a
+  `protectedProcedure` must filter on `ctx.user.id`. Validate input with zod.
+- Rate limit costly or abusable procedures with `checkRateLimit()`; add the
+  action and its limit to `private.check_rate_limit` in a migration.
+- Server Components prefetch with `prefetch(trpc.x.queryOptions())` inside
+  `<Suspense>` and wrap readers in `<HydrateClient>`; Client Components use
+  `useTRPC()` with `useSuspenseQuery` / `useMutation`.
+- Server-only modules start with `import "server-only"`.
+- With `cacheComponents` on, anything that reads cookies, headers or
+  `searchParams` renders inside `<Suspense>`.
 
 - React components use PascalCase for both the component and its file:
-  `VerdictBadge` lives in `src/components/ui/VerdictBadge.tsx`. One exported
+  `VerdictBadge` lives in `src/app/_components/ui/VerdictBadge.tsx`. One exported
   component per file, named exactly like the file. Import with the same casing
-  (`@/components/ui/VerdictBadge`); macOS is case-insensitive but Linux CI and
+  (`~/app/_components/ui/VerdictBadge`); macOS is case-insensitive but Linux CI and
   Vercel are not.
 - Next.js route files keep the names the framework requires (`page.tsx`,
   `layout.tsx`, `route.ts`, ...). Non-component modules such as helpers and
   hooks use lowercase or camelCase (`src/lib/cn.ts`).
 - Style with Tailwind utilities on the semantic tokens defined in
-  `src/app/globals.css` (`bg-surface`, `text-muted`, `text-eligible`, ...), not
-  raw palette colours, and combine classes with `cn()` from `@/lib/cn`.
+  `src/styles/globals.css` (`bg-surface`, `text-muted`, `text-eligible`, ...), not
+  raw palette colours, and combine classes with `cn()` from `~/lib/cn`.
 
 ## Guardrails
 
