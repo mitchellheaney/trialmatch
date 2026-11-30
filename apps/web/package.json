@@ -9,7 +9,8 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
     "db:types": "kysely-codegen --dialect postgres --url postgresql://postgres:postgres@127.0.0.1:54322/postgres --include-pattern 'public.*' --camel-case --out-file src/server/db/types.ts"
   },
   "dependencies": {
@@ -33,7 +34,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.5",
-    "@types/node": "^20",
+    "@types/node": "^22",
     "@types/pg": "8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -43,6 +44,7 @@
     "prettier": "3.10.1",
     "prettier-plugin-tailwindcss": "0.8.1",
     "tailwindcss": "4.3.5",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "5.1.2"
   }
 }

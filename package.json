@@ -16,6 +16,7 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:types": "pnpm --filter @trialmatch/web db:types",
-    "typecheck": "pnpm --filter @trialmatch/web typecheck"
+    "typecheck": "pnpm --filter @trialmatch/web typecheck",
+    "test": "pnpm --filter @trialmatch/web test"
   }
 }
