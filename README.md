@@ -44,6 +44,8 @@ cp apps/web/.env.example apps/web/.env.local   # fill in from `supabase status`
 pnpm dev                # http://localhost:3000
 ```
 
+The landing page is at `/` and the matcher at `/match`.
+
 Agent service, in a second terminal:
 
 ```bash

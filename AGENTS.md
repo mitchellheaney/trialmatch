@@ -24,6 +24,28 @@ runs the long matching pipeline on Modal (including GPU embedder and reranker
 functions in the same Modal app), writes progress to Supabase, and the browser
 follows along over Supabase Realtime.
 
+### Landing page and app: two route groups, two root layouts
+
+`apps/web` serves both the marketing landing page and the app, from one Vercel
+project. `src/app` has no top-level layout; each route group has its own root
+layout:
+
+- `src/app/(landing)/`: the landing page at `/`. Its own layout and
+  stylesheet (`src/styles/landing.css`), components in `(landing)/_components`
+  and example content in `(landing)/_content`. Fully static: no session,
+  cookies or tRPC. Design context: `PRODUCT.md` (root) and
+  `apps/web/DESIGN.md` (covers both groups).
+- `src/app/(app)/`: everything else (`/match`, `/login`, `/signup`,
+  `/account`, `/auth/*`), with the app layout (disclaimer banner, header, tRPC
+  provider) and `src/styles/globals.css`.
+
+Both groups share one visual system ("The Screening Form"): tokens and copy
+roles in `src/styles/tokens.css`, fonts in `src/styles/fonts.ts`, and shared
+components in `src/app/_components/ui/`.
+
+Navigating between the two groups is a full page load (separate root
+layouts), which keeps their CSS apart. `next/link` still works for those links.
+
 ### Package manager: pnpm only
 
 The JavaScript side is a pnpm workspace (`pnpm-workspace.yaml` at the root,
@@ -32,7 +54,7 @@ version pinned by `packageManager` in the root `package.json`). Do not use
 only lockfile is the root `pnpm-lock.yaml`.
 
 - Install everything: `pnpm install` (from the repo root)
-- Run the web app: `pnpm dev`
+- Run the web app: `pnpm dev` (landing page at `/`, matcher at `/match`)
 - Add a dependency to the web app: `pnpm --filter @trialmatch/web add <pkg>`
   (`add -D` for dev dependencies)
 - Before committing web changes, run `pnpm lint` and `pnpm build` from the root.
@@ -101,7 +123,9 @@ Rules:
 src/
   env.ts                 typed env vars (@t3-oss/env-nextjs); import `env`, not process.env
   proxy.ts               session refresh + redirects for protected pages
-  app/                   routes; app/_components/ for components (ui/, auth/, account/)
+  app/(landing)/         marketing landing page at `/` (own root layout)
+  app/(app)/             app routes (own root layout with banner + header)
+  app/_components/       app components (ui/, auth/, account/)
   server/
     api/trpc.ts          context (db, user) and publicProcedure / protectedProcedure
     api/root.ts          registers routers from api/routers/
@@ -111,7 +135,7 @@ src/
     supabase/            server-side Supabase clients (auth only)
   trpc/                  react.tsx (useTRPC, provider), server.tsx (trpc, prefetch, HydrateClient)
   lib/                   client-safe helpers (cn, safeNext, supabase/client)
-  styles/globals.css     Tailwind theme and tokens
+  styles/                tokens.css (shared theme), globals.css (app), landing.css, fonts.ts
 ```
 
 - Data access is a tRPC procedure in `src/server/api/routers/`. Kysely connects
@@ -135,13 +159,18 @@ src/
   `layout.tsx`, `route.ts`, ...). Non-component modules such as helpers and
   hooks use lowercase or camelCase (`src/lib/cn.ts`).
 - Style with Tailwind utilities on the semantic tokens defined in
-  `src/styles/globals.css` (`bg-surface`, `text-muted`, `text-eligible`, ...), not
-  raw palette colours, and combine classes with `cn()` from `~/lib/cn`.
+  `src/styles/tokens.css` (`bg-paper`, `border-rule`, `text-ink-muted`,
+  `text-pen`, `text-met`, ...), not raw palette colours, and combine classes
+  with `cn()` from `~/lib/cn`. Text uses the copy roles (`display`,
+  `copy-lead`, `copy-body`, `copy-fine`, `field-label`); buttons are
+  `<Button>` or `<Stamp>` (one solid stamp per screen).
 
 ## Guardrails
 
 - This is a demo, not medical advice. The disclaimer banner must stay visible on
-  every screen.
+  every app screen (`(app)` route group). The landing page (`(landing)`)
+  instead prints the disclaimer next to every primary call to action and in
+  full in the footer.
 - Only TREC and Synthea (synthetic) patients. Never real patient data.
 - When there is no evidence for an eligibility criterion, the verdict is
   "unknown". The checker never guesses.
