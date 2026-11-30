@@ -4,7 +4,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { ProfileForm } from "~/app/_components/account/ProfileForm";
 import { Button } from "~/app/_components/ui/Button";
-import { signOut } from "~/app/auth/actions";
+import { signOut } from "~/app/(app)/auth/actions";
 import { useTRPC } from "~/trpc/react";
 
 /** Reads profile.me, prefetched on the server by the account page. */

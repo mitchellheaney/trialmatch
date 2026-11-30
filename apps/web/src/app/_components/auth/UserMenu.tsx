@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { signOut } from "~/app/auth/actions";
+import { signOut } from "~/app/(app)/auth/actions";
 import { Button } from "~/app/_components/ui/Button";
 import { getCurrentUser } from "~/server/auth";
 
