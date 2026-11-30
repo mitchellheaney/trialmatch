@@ -2,14 +2,19 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { env } from "~/env";
+import { safeNext } from "~/lib/safeNext";
 
 /** Paths that need a signed-in user. Pages still re-check the session. */
 const PROTECTED_PREFIXES = ["/account"];
 
+/** Paths only for signed-out users; signed-in users are sent on. */
+const GUEST_ONLY_PATHS = ["/login", "/signup"];
+
 /**
  * Refresh the Supabase session cookies on every request and send signed-out
- * users away from protected pages. This is a convenience, not the security
- * boundary: pages, actions and route handlers verify the user themselves.
+ * users away from protected pages, and signed-in users away from /login and
+ * /signup. This is a convenience, not the security boundary: pages, actions
+ * and route handlers verify the user themselves.
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -53,13 +58,25 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = `?next=${encodeURIComponent(pathname + search)}`;
-    const redirect = NextResponse.redirect(url);
-    // Keep any cookies getClaims cleared or refreshed.
-    for (const cookie of response.cookies.getAll()) {
-      redirect.cookies.set(cookie);
-    }
-    return redirect;
+    return redirectWithCookies(url, response);
+  }
+
+  // A signed-in user on /login or /signup goes where the form would have
+  // sent them after signing in: `?next=` if it is safe, else the default.
+  // The landing CTA links to /signup?next=/match, so it lands on /match.
+  if (signedIn && GUEST_ONLY_PATHS.includes(pathname)) {
+    const target = safeNext(request.nextUrl.searchParams.get("next"));
+    return redirectWithCookies(new URL(target, request.url), response);
   }
 
   return response;
+}
+
+/** Redirect, keeping any cookies getClaims cleared or refreshed. */
+function redirectWithCookies(url: URL, response: NextResponse) {
+  const redirect = NextResponse.redirect(url);
+  for (const cookie of response.cookies.getAll()) {
+    redirect.cookies.set(cookie);
+  }
+  return redirect;
 }
