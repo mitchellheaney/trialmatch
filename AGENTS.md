@@ -57,7 +57,10 @@ only lockfile is the root `pnpm-lock.yaml`.
 - Run the web app: `pnpm dev` (landing page at `/`, matcher at `/match`)
 - Add a dependency to the web app: `pnpm --filter @trialmatch/web add <pkg>`
   (`add -D` for dev dependencies)
-- Before committing web changes, run `pnpm lint` and `pnpm build` from the root.
+- Unit tests: `pnpm test` (Vitest, server logic only: `src/**/*.test.ts`,
+  next to the module they test; mock Supabase and `~/env`, no network).
+- Before committing web changes, run `pnpm lint`, `pnpm typecheck`,
+  `pnpm test` and `pnpm build` from the root.
 
 ### Python: uv only
 
@@ -70,7 +73,14 @@ commit a `requirements.txt`. Run these from `apps/agent`:
 - Run on Modal with a dev URL: `uv run modal serve modal_app.py`
 - Add a dependency: `uv add <pkg>` (`uv add --dev` for dev tools)
 - Before committing agent changes, run `uv run ruff check .`,
-  `uv run ruff format --check .` and `uv run pytest`.
+  `uv run ruff format --check .`, `uv run mypy` (strict) and `uv run pytest`.
+
+### CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and on pull
+requests: one job for the web app (lint, format, typecheck, Vitest) and one
+for the agent (ruff, ruff format, mypy, pytest). Vercel still runs the
+production build.
 
 ### Database: SQL migrations (Supabase CLI) + Kysely
 
