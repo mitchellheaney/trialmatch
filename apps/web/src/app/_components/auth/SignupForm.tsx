@@ -49,8 +49,9 @@ export function SignupForm() {
       return;
     }
     // A session means email confirmation is off for this project.
+    // A new account starts on the account page, like the auth callbacks.
     if (data.session) {
-      router.replace(next);
+      router.replace("/account");
       router.refresh();
       return;
     }

@@ -1,4 +1,4 @@
-const DEFAULT_NEXT = "/account";
+const DEFAULT_NEXT = "/match";
 
 /**
  * Return `value` if it is a same-site path, otherwise the default. Used for
