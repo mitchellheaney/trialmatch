@@ -1,0 +1,155 @@
+/*
+ * The Screening Form: shared tokens, base styles and copy roles for the whole
+ * product (landing page and app). Imported by landing.css and globals.css,
+ * each of which starts with `@import "tailwindcss"`.
+ *
+ * Form-white paper ruled in dropout blue, navy print ink, and one ballpoint
+ * blue for the marks the screener makes. Verdict state is carried by mark
+ * shape and position, never by colour alone.
+ *
+ * Light only, on purpose: the reader is at a clinic workstation under
+ * daylight and fluorescent light, and a paper form is a light object.
+ */
+:root {
+  color-scheme: light;
+
+  --desk: oklch(0.945 0.012 235);
+  --paper: oklch(0.993 0.003 230);
+  --field: oklch(0.972 0.01 232);
+  --rule: oklch(0.83 0.055 232);
+  --rule-strong: oklch(0.6 0.09 242);
+  --ink: oklch(0.25 0.055 262);
+  --ink-muted: oklch(0.44 0.04 255);
+  --pen: oklch(0.44 0.2 263);
+  --pen-hover: oklch(0.38 0.2 263);
+  --pen-soft: oklch(0.93 0.04 263);
+  --highlight: oklch(0.93 0.12 102);
+  --met: oklch(0.47 0.12 155);
+  --notmet: oklch(0.5 0.17 30);
+  --unknown: oklch(0.5 0.11 70);
+  --met-soft: oklch(0.95 0.04 155);
+  --notmet-soft: oklch(0.95 0.035 30);
+  --unknown-soft: oklch(0.96 0.045 85);
+}
+
+@theme inline {
+  --color-desk: var(--desk);
+  --color-paper: var(--paper);
+  --color-field: var(--field);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-pen: var(--pen);
+  --color-pen-hover: var(--pen-hover);
+  --color-pen-soft: var(--pen-soft);
+  --color-highlight: var(--highlight);
+  --color-met: var(--met);
+  --color-notmet: var(--notmet);
+  --color-unknown: var(--unknown);
+  --color-met-soft: var(--met-soft);
+  --color-notmet-soft: var(--notmet-soft);
+  --color-unknown-soft: var(--unknown-soft);
+
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 1.5rem;
+    scrollbar-color: var(--rule-strong) var(--desk);
+  }
+
+  body {
+    @apply bg-desk font-sans text-ink;
+    font-feature-settings: "tnum" 1;
+    caret-color: var(--pen);
+  }
+
+  *,
+  ::after,
+  ::before {
+    border-color: var(--color-rule);
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--pen);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--highlight);
+    color: var(--ink);
+  }
+}
+
+@layer components {
+  /* Field label: small caps in Archivo, the voice of a printed form. */
+  .field-label {
+    font-family: var(--font-display);
+    font-stretch: 88%;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-muted);
+  }
+
+  /*
+   * Copy roles. Every block of text on the page is one of these, so the
+   * reading order is legible at a glance:
+   *   display  section headline (one per part)
+   *   lead     the one sentence a part exists to say
+   *   body     supporting detail, quieter and shorter
+   *   fine     disclaimers and small print
+   * plus FieldChip (facts) and MarginNote (asides) components.
+   */
+  .copy-lead {
+    font-size: 1.125rem;
+    line-height: 1.6;
+    font-weight: 500;
+    color: var(--ink);
+    text-wrap: pretty;
+    max-width: 52ch;
+  }
+
+  @media (width >= 40rem) {
+    .copy-lead {
+      font-size: 1.3125rem;
+    }
+  }
+
+  .copy-body {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+    max-width: 60ch;
+  }
+
+  .copy-fine {
+    font-size: 0.75rem;
+    line-height: 1.55;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+    max-width: 50ch;
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-stretch: 78%;
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+}

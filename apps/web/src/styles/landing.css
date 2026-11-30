@@ -1,0 +1,180 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+/* Landing page only: the self-filling checklist and scroll motion. */
+
+/*
+ * The checking run. A row's marks and evidence are visible by default (no JS,
+ * reduced motion, print); with motion allowed they draw in on a per-row delay
+ * set by --row, which is what makes the sheet fill itself in.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .run [data-ink] {
+    stroke-dasharray: 1;
+    animation: ink-draw 520ms var(--ease-out-expo) both;
+    animation-delay: calc(
+      var(--start, 500ms) + var(--row, 0) * var(--step, 900ms) + 260ms
+    );
+  }
+
+  .run [data-evidence] {
+    animation: evidence-lift 700ms var(--ease-out-expo) both;
+    animation-delay: calc(
+      var(--start, 500ms) + var(--row, 0) * var(--step, 900ms) + 380ms
+    );
+  }
+
+  .run [data-scan] {
+    animation: row-scan var(--step, 900ms) ease-in-out both;
+    animation-delay: calc(
+      var(--start, 500ms) + var(--row, 0) * var(--step, 900ms)
+    );
+  }
+
+  /* The "now" pointer: shown on a row only while that row is being checked. */
+  .run [data-pointer] {
+    display: block;
+    opacity: 0;
+    animation: pointer-visit var(--step, 900ms) linear both;
+    animation-delay: calc(
+      var(--start, 500ms) + var(--row, 0) * var(--step, 900ms)
+    );
+  }
+
+  .run [data-mark-source] {
+    background-size: 0% 100%;
+    animation: highlight-sweep 600ms var(--ease-out-expo) forwards;
+    animation-delay: calc(
+      var(--start, 500ms) + var(--row, 0) * var(--step, 900ms) + 120ms
+    );
+  }
+
+  .run [data-result] {
+    animation: evidence-lift 700ms var(--ease-out-expo) both;
+    animation-delay: calc(
+      var(--start, 500ms) + var(--rows, 5) * var(--step, 900ms) + 200ms
+    );
+  }
+}
+
+@keyframes ink-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes evidence-lift {
+  from {
+    opacity: 0;
+    transform: translateY(0.35rem);
+    filter: blur(3px);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes pointer-visit {
+  0% {
+    opacity: 0;
+    transform: translateX(-0.35rem);
+  }
+  12%,
+  88% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes row-scan {
+  0%,
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+  35%,
+  70% {
+    background-color: var(--pen-soft);
+  }
+}
+
+@keyframes highlight-sweep {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+/* Source-note highlights: a highlighter stroke, drawn left to right. */
+[data-mark-source] {
+  background-image: linear-gradient(var(--highlight), var(--highlight));
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: 0 60%;
+  box-decoration-break: clone;
+  padding-inline: 0.1em;
+}
+
+/*
+ * Scroll-driven pen strokes for the flow diagram connectors. Without support
+ * (or with reduced motion) the lines are simply drawn.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    [data-scroll-ink] {
+      stroke-dasharray: 1;
+      animation: ink-draw linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+
+    [data-scroll-reveal] {
+      animation: evidence-lift linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
+/* Case-file switch: the sheet slides like a page pulled from a folder. */
+::view-transition-old(case-sheet) {
+  animation: 220ms ease-in both sheet-out;
+}
+::view-transition-new(case-sheet) {
+  animation: 420ms var(--ease-out-expo) both sheet-in;
+}
+
+@keyframes sheet-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  ::view-transition-old(case-sheet),
+  ::view-transition-new(case-sheet) {
+    animation: none;
+  }
+}
