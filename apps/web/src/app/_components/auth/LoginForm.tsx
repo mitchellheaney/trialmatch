@@ -43,7 +43,7 @@ export function LoginForm() {
     <div className="flex flex-col gap-6">
       <GoogleButton next={next} />
       <AuthDivider />
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -65,15 +65,15 @@ export function LoginForm() {
           />
         </div>
         {error && <FormMessage tone="error">{error}</FormMessage>}
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" disabled={pending} className="w-full">
           {pending ? "Logging in…" : "Log in"}
         </Button>
       </form>
-      <p className="text-center text-sm text-muted">
+      <p className="text-sm text-ink-muted">
         No account?{" "}
         <Link
           href={`/signup?next=${encodeURIComponent(next)}`}
-          className="font-medium text-accent hover:text-accent-hover"
+          className="font-semibold text-pen underline hover:text-pen-hover"
         >
           Sign up
         </Link>

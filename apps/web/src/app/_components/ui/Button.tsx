@@ -1,27 +1,16 @@
 import type { ComponentProps } from "react";
 
 import { cn } from "~/lib/cn";
-
-const variants = {
-  primary: "bg-accent text-accent-foreground hover:bg-accent-hover",
-  secondary:
-    "border border-border-strong bg-surface text-foreground hover:bg-surface-muted",
-  ghost: "text-foreground hover:bg-surface-muted",
-} as const;
-
-const sizes = {
-  sm: "h-8 px-3 text-sm",
-  md: "h-10 px-4 text-sm",
-  lg: "h-11 px-6 text-base",
-} as const;
+import { type StampSize, type StampVariant, stampClasses } from "~/lib/stamp";
 
 export type ButtonProps = ComponentProps<"button"> & {
-  variant?: keyof typeof variants;
-  size?: keyof typeof sizes;
+  /** solid: the screen's one primary action. outline: everything else. text: a quiet inline action. */
+  variant?: StampVariant | "text";
+  size?: StampSize;
 };
 
 export function Button({
-  variant = "primary",
+  variant = "solid",
   size = "md",
   type = "button",
   className,
@@ -31,10 +20,9 @@ export function Button({
     <button
       type={type}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors",
-        "disabled:cursor-not-allowed disabled:opacity-50",
-        variants[variant],
-        sizes[size],
+        variant === "text"
+          ? "field-label inline-flex items-center gap-1.5 px-2 py-1.5 text-pen transition-colors hover:bg-pen-soft disabled:opacity-45"
+          : stampClasses({ variant, size }),
         className,
       )}
       {...props}

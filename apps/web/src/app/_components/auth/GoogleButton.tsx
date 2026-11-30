@@ -31,8 +31,7 @@ export function GoogleButton({ next }: { next: string }) {
   return (
     <div className="flex flex-col gap-2">
       <Button
-        variant="secondary"
-        size="lg"
+        variant="outline"
         onClick={signIn}
         disabled={pending}
         className="w-full"

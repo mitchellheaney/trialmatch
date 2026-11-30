@@ -42,7 +42,7 @@ export function ProfileForm({ fullName }: { fullName: string }) {
           : null;
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <Label htmlFor="fullName">Name</Label>
         <Input

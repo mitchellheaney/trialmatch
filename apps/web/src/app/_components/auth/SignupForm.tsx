@@ -70,7 +70,7 @@ export function SignupForm() {
     <div className="flex flex-col gap-6">
       <GoogleButton next={next} />
       <AuthDivider />
-      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <Label htmlFor="fullName">Name</Label>
           <Input
@@ -102,20 +102,20 @@ export function SignupForm() {
             aria-describedby="password-hint"
             required
           />
-          <p id="password-hint" className="text-xs text-muted">
+          <p id="password-hint" className="copy-fine">
             At least {MIN_PASSWORD_LENGTH} characters.
           </p>
         </div>
         {error && <FormMessage tone="error">{error}</FormMessage>}
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button type="submit" disabled={pending} className="w-full">
           {pending ? "Creating account…" : "Create account"}
         </Button>
       </form>
-      <p className="text-center text-sm text-muted">
+      <p className="text-sm text-ink-muted">
         Already have an account?{" "}
         <Link
           href={`/login?next=${encodeURIComponent(next)}`}
-          className="font-medium text-accent hover:text-accent-hover"
+          className="font-semibold text-pen underline hover:text-pen-hover"
         >
           Log in
         </Link>
