@@ -17,7 +17,6 @@ class Settings(BaseSettings):
 
     anthropic_api_key: SecretStr
     qdrant_url: HttpUrl
-    # Local Docker Qdrant runs without a key; Qdrant Cloud needs one.
     qdrant_api_key: SecretStr | None = None
     agent_token: SecretStr
 

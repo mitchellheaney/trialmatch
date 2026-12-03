@@ -109,12 +109,7 @@ class PatientProfile(BaseModel):
 
 
 class CriterionVerdict(BaseModel):
-    """The checker's verdict on one criterion, with evidence from the note.
-
-    MET and NOT_MET must cite evidence; without it the verdict is UNKNOWN. The
-    checker parses LLM output into its own wire model and downgrades to UNKNOWN
-    rather than relying on this validator to reject.
-    """
+    """The checker's verdict on one criterion, with evidence from the note."""
 
     model_config = ConfigDict(frozen=True)
 
