@@ -4,6 +4,11 @@ Python service that runs the matching pipeline (LangGraph) behind a FastAPI
 app. It deploys to Modal; the Next.js route handlers in `apps/web` call it
 over HTTP using `AGENT_URL`.
 
+## Configuration
+
+Settings come from the environment or a `.env` file in this directory. Copy
+`.env.example` to `.env` and fill it in; deployed values live in Modal Secrets.
+
 ## Run locally
 
 Requires [uv](https://docs.astral.sh/uv/). From this directory:
