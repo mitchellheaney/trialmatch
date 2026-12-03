@@ -1,0 +1,83 @@
+#!/usr/bin/env bash
+# Check, drive and clean up after the TrialMatch instance the user is running.
+# It never starts, builds or stops a server: the user runs `pnpm db:start` and `pnpm dev`.
+# Usage: tm <doctor|drive <journey>|py <script.py>|mail <email>|sql <query>|cleanup>
+set -euo pipefail
+
+SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+REPO="$(git -C "$SKILL_DIR" rev-parse --show-toplevel)"
+BASE_URL="http://localhost:3000"
+ARTIFACTS="${TM_ARTIFACTS:-$HOME/.cache/trialmatch-verify/runs}"
+PLAYWRIGHT="playwright==1.65.3"
+TEST_EMAIL_LIKE='tm-verify+%@example.com'
+
+mkdir -p "$ARTIFACTS"
+
+say() { printf '%s\n' "$*"; }
+die() { printf 'tm: %s\n' "$*" >&2; exit 1; }
+
+supabase_env() { (cd "$REPO" && supabase status -o env 2>/dev/null) | grep -E "^$1=" | head -1 | cut -d= -f2- | tr -d '"'; }
+
+supabase_up() { curl -sf --max-time 5 http://127.0.0.1:54321/auth/v1/health >/dev/null; }
+
+is_trialmatch() {
+  local html; html="$(curl -sf --max-time 10 "$BASE_URL/login")" || return 1
+  [[ "$html" == *'<title>Log in · TrialMatch</title>'* ]]
+}
+
+# Migration versions in supabase/migrations that the local database has not applied.
+pending_migrations() {
+  local applied
+  applied="$(psql "$(supabase_env DB_URL)" -Atc 'select version from supabase_migrations.schema_migrations')" || return 1
+  for f in "$REPO"/supabase/migrations/*.sql; do
+    local v; v="$(basename "$f" | cut -d_ -f1)"
+    grep -qx "$v" <<<"$applied" || printf '%s ' "$v"
+  done
+}
+
+cmd_doctor() {
+  local ok=1
+  check() { if eval "$2"; then say "ok    $1"; else say "FAIL  $1${3:+  -> $3}"; ok=0; fi; }
+
+  check "supabase auth answers on :54321" 'supabase_up' "ask the user to run: pnpm db:start"
+  check "postgres answers on :54322" 'psql "$(supabase_env DB_URL)" -Atc "select 1" >/dev/null 2>&1' "ask the user to run: pnpm db:start"
+  check "mailpit answers on :54324" 'curl -sf --max-time 5 http://127.0.0.1:54324/api/v1/info >/dev/null' "ask the user to run: pnpm db:start"
+  local pending; pending="$(pending_migrations 2>/dev/null || echo '?')"
+  check "all migrations applied${pending:+ (pending: $pending)}" '[[ -z "$pending" ]]' "ask the user to apply them (supabase migration up)"
+  check "TrialMatch serves $BASE_URL/login" 'is_trialmatch' "ask the user to run: pnpm dev"
+  check "playwright + chromium usable" 'uv run -q --no-project --with "$PLAYWRIGHT" python -c "
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p: p.chromium.launch().close()" >/dev/null 2>&1' \
+    "run: uv run --no-project --with $PLAYWRIGHT python -m playwright install chromium"
+  [[ $ok == 1 ]] && say "DOCTOR OK" || { say "DOCTOR FAILED"; return 1; }
+}
+
+run_python() {
+  supabase_up || die "Supabase is not running. Ask the user to run: pnpm db:start"
+  is_trialmatch || die "nothing serves TrialMatch on $BASE_URL. Ask the user to run: pnpm dev"
+  local run_id="${TM_RUN_ID:-$(date +%Y%m%d-%H%M%S)}"
+  TM_BASE_URL="$BASE_URL" TM_RUN_DIR="$ARTIFACTS/$run_id" TM_RUN_ID="$run_id" \
+    TM_DB_URL="$(supabase_env DB_URL)" TM_SERVICE_ROLE_KEY="$(supabase_env SERVICE_ROLE_KEY)" \
+    PYTHONPATH="$SKILL_DIR/scripts" \
+    uv run -q --no-project --with "$PLAYWRIGHT" python "$@"
+}
+
+cmd_cleanup() {
+  supabase_up || die "Supabase is not running; nothing to clean up."
+  local ids
+  ids="$(curl -sf "http://127.0.0.1:54324/api/v1/search?query=to:example.com&limit=500" |
+    python3 -c 'import json,sys; print(json.dumps({"IDs":[m["ID"] for m in json.load(sys.stdin)["messages"] if any(t["Address"].startswith("tm-verify+") for t in m["To"])]}))' || echo '{"IDs":[]}')"
+  [[ "$ids" == '{"IDs":[]}' ]] || curl -sf -X DELETE -H 'content-type: application/json' -d "$ids" http://127.0.0.1:54324/api/v1/messages >/dev/null
+  psql "$(supabase_env DB_URL)" -Atc "with d as (delete from auth.users where email like '$TEST_EMAIL_LIKE' returning 1) select count(*) || ' test accounts deleted' from d"
+  say "evidence kept in $ARTIFACTS"
+}
+
+case "${1:-}" in
+  doctor) cmd_doctor ;;
+  drive) shift; [[ $# -ge 1 ]] || die "usage: tm drive <journey>"; run_python "$SKILL_DIR/scripts/tm_drive.py" "$@" ;;
+  py) shift; [[ $# -ge 1 ]] || die "usage: tm py <script.py>"; run_python "$@" ;;
+  mail) shift; curl -sf "http://127.0.0.1:54324/api/v1/search?query=to:${1:?email}" | python3 -m json.tool ;;
+  sql) shift; psql "$(supabase_env DB_URL)" -c "${1:?query}" ;;
+  cleanup) cmd_cleanup ;;
+  *) sed -n '2,4p' "$0"; exit 2 ;;
+esac
