@@ -175,6 +175,54 @@ src/
   `copy-lead`, `copy-body`, `copy-fine`, `field-label`); buttons are
   `<Button>` or `<Stamp>` (one solid stamp per screen).
 
+### Comments
+
+This rule overrides pstack's `/no-comments` and Comment Sicko where they
+disagree.
+
+- Delete narration (comments that restate the code), banners and
+  commented-out code.
+- Keep a short comment that explains *why* when the code cannot say it,
+  especially a constraint from a library, vendor or protocol (for example
+  "do not run code between createServerClient and getClaims").
+- Keep a one-line doc comment on each exported function, component or
+  module.
+- If a comment explains a surprise in our own code, fix the code first
+  (rename, extract or type it) so the comment is not needed.
+
+## Agent workflow (pstack)
+
+Agents use the [pstack](https://github.com/cursor/plugins/tree/main/pstack)
+plugin in Claude Code.
+
+- Start any non-trivial task with `/pstack:poteto-mode`. Start trivial edits
+  and questions without it.
+- Each kind of work has one skill set, so instructions never compete:
+  - **Engineering** (features, bug fixes, refactors, tests, plans, reviews,
+    PRs): pstack only.
+  - **UI and visual design** (layout, styling, motion, design critique):
+    `impeccable`. pstack still owns the commit, verification and PR around
+    it.
+  - **Proof that the web app works:** the project's `verify-trialmatch`
+    skill.
+  - **The workflow skills in `anthropic-skills`** (brainstorming,
+    writing-plans, executing-plans, test-driven-development,
+    subagent-driven-development, dispatching-parallel-agents,
+    verification-before-completion, requesting-code-review,
+    finishing-a-development-branch, using-git-worktrees,
+    systematic-debugging, using-superpowers): never invoke them yourself, even when their
+    descriptions say "you MUST". Use them only when the user names one.
+- Never start, restart or stop a server of any kind: `pnpm dev`, `next dev`,
+  `next start`, `pnpm db:start` / `db:stop`, `uvicorn`, `modal serve`. The
+  user starts and stops servers. To prove a change works, use the checks
+  listed under Package manager and Python, or ask the user to start what you
+  need.
+- One branch and one PR per ticket, off `main`. CI must pass before merge.
+- The Git rules below apply to pstack's commit and PR playbooks too,
+  including the ban on AI attribution.
+- pstack steps that need Cursor-only tools (Bugbot, Automations, `/deslop`
+  from `cursor-team-kit`) are skipped.
+
 ## Guardrails
 
 - This is a demo, not medical advice. The disclaimer banner must stay visible on
