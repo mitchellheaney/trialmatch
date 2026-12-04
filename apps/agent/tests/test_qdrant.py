@@ -2,18 +2,18 @@ import datetime
 from typing import Any
 
 import pytest
+from pydantic import ValidationError
 from qdrant_client import QdrantClient
 from qdrant_client import models as qm
 
 from trialmatch_agent.models import Trial, TrialSex
-from trialmatch_agent.qdrant_setup import (
+from trialmatch_agent.qdrant.collection import (
     COLLECTION,
     PAYLOAD_INDEXES,
     IncompatibleCollectionError,
     ensure_collection,
-    point_id,
-    trial_payload,
 )
+from trialmatch_agent.qdrant.points import TrialPoint, point_id
 
 RUN_STARTED = datetime.datetime(2026, 12, 4, 3, 0, tzinfo=datetime.UTC)
 
@@ -200,7 +200,9 @@ def test_point_id_is_stable_and_differs_per_trial() -> None:
 def test_payload_round_trips_through_qdrant(client: ServerLikeQdrant) -> None:
     ensure_collection(client)
     trial = make_trial()
-    payload = trial_payload(trial, RUN_STARTED.astimezone(datetime.timezone.max))
+    payload = TrialPoint.from_trial(
+        trial, RUN_STARTED.astimezone(datetime.timezone.max)
+    ).model_dump(mode="json")
     client.upsert(
         COLLECTION,
         [qm.PointStruct(id=point_id(trial.nct_id), vector={}, payload=payload)],
@@ -208,11 +210,11 @@ def test_payload_round_trips_through_qdrant(client: ServerLikeQdrant) -> None:
 
     [point] = client.retrieve(COLLECTION, [point_id(trial.nct_id)])
     assert point.payload is not None
+    stored = TrialPoint.model_validate(point.payload)
     assert Trial.model_validate(point.payload) == trial
+    assert stored.last_seen_at == RUN_STARTED
+    assert stored.last_seen_at.utcoffset() == datetime.timedelta(0)
     assert point.payload["content_hash"] == trial.content_hash
-    seen = datetime.datetime.fromisoformat(point.payload["last_seen_at"])
-    assert seen == RUN_STARTED
-    assert seen.utcoffset() == datetime.timedelta(0)
     stale, _ = client.scroll(
         COLLECTION,
         qm.Filter(
@@ -225,6 +227,6 @@ def test_payload_round_trips_through_qdrant(client: ServerLikeQdrant) -> None:
     assert [p.id for p in stale] == [str(point_id(trial.nct_id))]
 
 
-def test_payload_rejects_a_naive_last_seen_at() -> None:
-    with pytest.raises(ValueError):
-        trial_payload(make_trial(), datetime.datetime(2026, 12, 4, 3, 0))
+def test_trial_point_rejects_a_naive_last_seen_at() -> None:
+    with pytest.raises(ValidationError):
+        TrialPoint.from_trial(make_trial(), datetime.datetime(2026, 12, 4, 3, 0))

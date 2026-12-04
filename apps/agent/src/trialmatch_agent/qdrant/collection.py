@@ -1,10 +1,8 @@
-"""Create the Qdrant collection `trials` and its payload indexes, idempotently."""
+"""The shape of the `trials` collection, and a rerunnable setup that creates it."""
 
-import datetime
 import json
 import logging
 import time
-import uuid
 from collections.abc import Mapping
 from types import MappingProxyType
 
@@ -12,8 +10,8 @@ from pydantic import BaseModel, ConfigDict
 from qdrant_client import QdrantClient
 from qdrant_client import models as qm
 
-from trialmatch_agent.config import Settings, get_settings
-from trialmatch_agent.models import Trial
+from trialmatch_agent.config import get_settings
+from trialmatch_agent.qdrant.client import make_qdrant_client
 
 logger = logging.getLogger(__name__)
 
@@ -46,29 +44,6 @@ class SetupResult(BaseModel):
 
     created_collection: bool
     created_indexes: tuple[str, ...]
-
-
-def point_id(nct_id: str) -> uuid.UUID:
-    """The stable Qdrant point ID for a trial, since Qdrant rejects string IDs."""
-    return uuid.uuid5(uuid.NAMESPACE_URL, nct_id)
-
-
-def trial_payload(trial: Trial, last_seen_at: datetime.datetime) -> dict[str, object]:
-    """A trial's point payload: its fields, content_hash and a UTC last_seen_at."""
-    if last_seen_at.utcoffset() is None:
-        raise ValueError("last_seen_at must be timezone-aware")
-    seen = last_seen_at.astimezone(datetime.UTC).isoformat()
-    return trial.model_dump(mode="json") | {"last_seen_at": seen}
-
-
-def make_qdrant_client(settings: Settings) -> QdrantClient:
-    """A Qdrant client for the configured URL, with a request timeout."""
-    api_key = settings.qdrant_api_key
-    return QdrantClient(
-        url=str(settings.qdrant_url),
-        api_key=api_key.get_secret_value() if api_key else None,
-        timeout=30,
-    )
 
 
 def ensure_collection(client: QdrantClient) -> SetupResult:
@@ -144,7 +119,7 @@ def main() -> None:
     logger.info(
         json.dumps(
             {
-                "step": "qdrant_setup",
+                "step": "ensure_collection",
                 "collection": COLLECTION,
                 **result.model_dump(mode="json"),
                 "duration_ms": duration_ms,

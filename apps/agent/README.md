@@ -32,7 +32,7 @@ Create the `trials` collection and its payload indexes on the Qdrant at
 with an error rather than deleting a collection whose shape is wrong.
 
 ```bash
-uv run python -m trialmatch_agent.qdrant_setup
+uv run python -m trialmatch_agent.qdrant.collection
 ```
 
 ## Checks

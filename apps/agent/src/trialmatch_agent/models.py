@@ -78,7 +78,7 @@ class Trial(BaseModel):
     @cached_property
     def content_hash(self) -> str:
         """sha256 of the indexed and filter fields; changes mean re-embed."""
-        hashed = type(self).model_fields.keys() - _UNHASHED_FIELDS
+        hashed = Trial.model_fields.keys() - _UNHASHED_FIELDS
         content = self.model_dump(mode="json", include=set(hashed))
         canonical = json.dumps(
             content, sort_keys=True, separators=(",", ":"), ensure_ascii=False
