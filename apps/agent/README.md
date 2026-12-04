@@ -25,6 +25,16 @@ Or run it on Modal with a hot-reloading dev URL (needs `uv run modal setup` once
 uv run modal serve modal_app.py
 ```
 
+## Qdrant collection
+
+Create the `trials` collection and its payload indexes on the Qdrant at
+`QDRANT_URL`. It is safe to rerun: it only adds what is missing, and stops
+with an error rather than deleting a collection whose shape is wrong.
+
+```bash
+uv run python -m trialmatch_agent.qdrant_setup
+```
+
 ## Checks
 
 ```bash
