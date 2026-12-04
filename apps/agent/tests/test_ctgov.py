@@ -8,11 +8,11 @@ import httpx
 import pytest
 
 from trialmatch_agent.ctgov import (
-    UnnormalisableStudy,
+    InvalidStudyError,
     fetch_recruiting_trials,
-    make_client,
-    normalise,
-    parse_age,
+    make_ctgov_client,
+    parse_age_years,
+    study_to_trial,
 )
 from trialmatch_agent.models import TrialSex
 
@@ -46,7 +46,7 @@ class FakeCtGov:
         self.replies = list(replies)
         self.requests: list[httpx.Request] = []
         self.sleeps: list[float] = []
-        self.client = make_client(httpx.MockTransport(self._handle))
+        self.client = make_ctgov_client(httpx.MockTransport(self._handle))
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -88,17 +88,17 @@ def both_pages() -> tuple[httpx.Response, httpx.Response]:
 def test_parse_age_converts_ctgov_ages_to_years(
     raw: str | None, years: float | None
 ) -> None:
-    assert parse_age(raw) == pytest.approx(years)
+    assert parse_age_years(raw) == pytest.approx(years)
 
 
 @pytest.mark.parametrize("raw", ["eighteen", "18", "18 Decades", "-1 Years"])
 def test_parse_age_rejects_unparseable_strings(raw: str) -> None:
     with pytest.raises(ValueError):
-        parse_age(raw)
+        parse_age_years(raw)
 
 
-def test_normalise_maps_a_recorded_study() -> None:
-    trial = normalise(recorded_study("NCT05370820"))
+def test_study_to_trial_maps_a_recorded_study() -> None:
+    trial = study_to_trial(recorded_study("NCT05370820"))
 
     assert trial.nct_id == "NCT05370820"
     assert trial.title == "Prevention of Postpartum Hemorrhage With Tranexamic Acid"
@@ -115,22 +115,22 @@ def test_normalise_maps_a_recorded_study() -> None:
     assert trial.last_updated == datetime.date(2026, 10, 16)
 
 
-def test_normalise_converts_neonatal_ages_in_weeks() -> None:
-    trial = normalise(recorded_study("NCT07688746"))
+def test_study_to_trial_converts_neonatal_ages_in_weeks() -> None:
+    trial = study_to_trial(recorded_study("NCT07688746"))
 
     assert trial.min_age_years == pytest.approx(3 * 7 / 365.25)
     assert trial.max_age_years == pytest.approx(20 * 7 / 365.25)
 
 
-def test_normalise_leaves_absent_ages_unbounded() -> None:
-    trial = normalise(recorded_study("NCT03643718"))
+def test_study_to_trial_leaves_absent_ages_unbounded() -> None:
+    trial = study_to_trial(recorded_study("NCT03643718"))
 
     assert trial.min_age_years is None
     assert trial.max_age_years is None
 
 
-def test_normalise_defaults_fields_missing_from_edited_sparse_study() -> None:
-    trial = normalise(edited_study(1))
+def test_study_to_trial_defaults_fields_missing_from_edited_sparse_study() -> None:
+    trial = study_to_trial(edited_study(1))
 
     assert trial.nct_id == "NCT07345286"
     assert trial.title == (
@@ -150,9 +150,11 @@ def test_normalise_defaults_fields_missing_from_edited_sparse_study() -> None:
     [(2, None), (3, "NCT05370820"), (4, "NCT07688746")],
     ids=["edited_no_nct_id", "edited_bad_age", "edited_no_last_update"],
 )
-def test_normalise_rejects_edited_bad_studies(index: int, nct_id: str | None) -> None:
-    with pytest.raises(UnnormalisableStudy) as caught:
-        normalise(edited_study(index))
+def test_study_to_trial_rejects_edited_bad_studies(
+    index: int, nct_id: str | None
+) -> None:
+    with pytest.raises(InvalidStudyError) as caught:
+        study_to_trial(edited_study(index))
 
     assert caught.value.nct_id == nct_id
 

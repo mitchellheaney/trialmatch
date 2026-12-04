@@ -43,49 +43,49 @@ _FIELDS = ",".join(
 )
 
 
-class _Wire(BaseModel):
+class _CtGovModel(BaseModel):
     model_config = ConfigDict(alias_generator=to_camel, extra="ignore", frozen=True)
 
 
-class _Identification(_Wire):
+class _Identification(_CtGovModel):
     nct_id: str | None = None
     brief_title: str | None = None
     official_title: str | None = None
 
 
-class _DateStruct(_Wire):
+class _DateStruct(_CtGovModel):
     date: str | None = None
 
 
-class _Status(_Wire):
+class _Status(_CtGovModel):
     overall_status: str | None = None
     last_update_post_date_struct: _DateStruct | None = None
 
 
-class _Conditions(_Wire):
+class _Conditions(_CtGovModel):
     conditions: list[str] = []
 
 
-class _Intervention(_Wire):
+class _Intervention(_CtGovModel):
     name: str | None = None
 
 
-class _ArmsInterventions(_Wire):
+class _ArmsInterventions(_CtGovModel):
     interventions: list[_Intervention] = []
 
 
-class _Description(_Wire):
+class _Description(_CtGovModel):
     brief_summary: str | None = None
 
 
-class _Eligibility(_Wire):
+class _Eligibility(_CtGovModel):
     eligibility_criteria: str | None = None
     sex: str | None = None
     minimum_age: str | None = None
     maximum_age: str | None = None
 
 
-class _ProtocolSection(_Wire):
+class _ProtocolSection(_CtGovModel):
     identification_module: _Identification = _Identification()
     status_module: _Status = _Status()
     conditions_module: _Conditions = _Conditions()
@@ -94,11 +94,11 @@ class _ProtocolSection(_Wire):
     eligibility_module: _Eligibility = _Eligibility()
 
 
-class _Study(_Wire):
+class _Study(_CtGovModel):
     protocol_section: _ProtocolSection = _ProtocolSection()
 
 
-class _Page(_Wire):
+class _StudiesResponse(_CtGovModel):
     total_count: int | None = None
     # Kept raw so one malformed study is skipped instead of failing the page.
     studies: list[dict[str, object]] = []
@@ -106,7 +106,7 @@ class _Page(_Wire):
 
 
 class TrialPage(BaseModel):
-    """One page of normalised trials and how many studies on it were skipped."""
+    """One page of converted trials and how many studies on it were skipped."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -114,7 +114,7 @@ class TrialPage(BaseModel):
     skipped: int
 
 
-class UnnormalisableStudy(ValueError):
+class InvalidStudyError(ValueError):
     """A raw study that cannot become a Trial; fetch_recruiting_trials skips it."""
 
     def __init__(self, nct_id: str | None, reason: str) -> None:
@@ -134,7 +134,7 @@ _UNITS_PER_YEAR = {
 }
 
 
-def parse_age(raw: str | None) -> float | None:
+def parse_age_years(raw: str | None) -> float | None:
     """Parse a CT.gov age like "18 Years" or "6 Months" into years; N/A is None."""
     if raw is None or raw in ("", "N/A"):
         return None
@@ -145,25 +145,25 @@ def parse_age(raw: str | None) -> float | None:
     return float(value) / _UNITS_PER_YEAR[unit]
 
 
-def normalise(raw_study: Mapping[str, object]) -> Trial:
-    """Parse one raw CT.gov study into a Trial, or raise UnnormalisableStudy."""
+def study_to_trial(raw_study: Mapping[str, object]) -> Trial:
+    """Parse one raw CT.gov study into a Trial, or raise InvalidStudyError."""
     try:
         protocol = _Study.model_validate(raw_study).protocol_section
     except ValidationError as error:
-        raise UnnormalisableStudy(None, f"unexpected shape: {error}") from error
+        raise InvalidStudyError(None, f"unexpected shape: {error}") from error
 
     ids = protocol.identification_module
     if not ids.nct_id:
-        raise UnnormalisableStudy(None, "missing nctId")
+        raise InvalidStudyError(None, "missing nctId")
     title = ids.brief_title or ids.official_title
     if not title:
-        raise UnnormalisableStudy(ids.nct_id, "missing title")
+        raise InvalidStudyError(ids.nct_id, "missing title")
     status = protocol.status_module
     if not status.overall_status:
-        raise UnnormalisableStudy(ids.nct_id, "missing overallStatus")
+        raise InvalidStudyError(ids.nct_id, "missing overallStatus")
     updated = status.last_update_post_date_struct
     if updated is None or updated.date is None:
-        raise UnnormalisableStudy(ids.nct_id, "missing lastUpdatePostDate")
+        raise InvalidStudyError(ids.nct_id, "missing lastUpdatePostDate")
 
     eligibility = protocol.eligibility_module
     interventions = (i.name for i in protocol.arms_interventions_module.interventions)
@@ -175,18 +175,18 @@ def normalise(raw_study: Mapping[str, object]) -> Trial:
             interventions=list(dict.fromkeys(n for n in interventions if n)),
             summary=protocol.description_module.brief_summary or "",
             eligibility_text=eligibility.eligibility_criteria or "",
-            min_age_years=parse_age(eligibility.minimum_age),
-            max_age_years=parse_age(eligibility.maximum_age),
+            min_age_years=parse_age_years(eligibility.minimum_age),
+            max_age_years=parse_age_years(eligibility.maximum_age),
             # No sex stated means no restriction, not a reason to skip the trial.
             sex=TrialSex(eligibility.sex) if eligibility.sex else TrialSex.ALL,
             status=status.overall_status,
             last_updated=datetime.date.fromisoformat(updated.date),
         )
     except ValueError as error:
-        raise UnnormalisableStudy(ids.nct_id, str(error)) from error
+        raise InvalidStudyError(ids.nct_id, str(error)) from error
 
 
-def make_client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
+def make_ctgov_client(transport: httpx.BaseTransport | None = None) -> httpx.Client:
     """An httpx client for the CT.gov API with a timeout and a generic User-Agent."""
     return httpx.Client(
         base_url=BASE_URL,
@@ -209,75 +209,77 @@ def fetch_recruiting_trials(
         "countTotal": "true",
         "fields": _FIELDS,
     }
-    first = _get_page(client, params, sleep)
+    first = _fetch_page_with_retries(client, params, sleep)
     # CT.gov only reports totalCount on the first page.
     if first.total_count is None:
         raise ValueError("CT.gov omitted totalCount despite countTotal=true")
 
-    def pages() -> Iterator[TrialPage]:
+    def all_pages() -> Iterator[TrialPage]:
         page = first
         while True:
-            yield _normalise_page(page)
+            yield _page_to_trials(page)
             if page.next_page_token is None:
                 return
-            page = _get_page(
+            page = _fetch_page_with_retries(
                 client, params | {"pageToken": page.next_page_token}, sleep
             )
 
-    return first.total_count, pages()
+    return first.total_count, all_pages()
 
 
-def _normalise_page(page: _Page) -> TrialPage:
+def _page_to_trials(page: _StudiesResponse) -> TrialPage:
     trials: list[Trial] = []
     skipped = 0
     for raw_study in page.studies:
         try:
-            trials.append(normalise(raw_study))
-        except UnnormalisableStudy as error:
+            trials.append(study_to_trial(raw_study))
+        except InvalidStudyError as error:
             skipped += 1
             logger.warning(
-                "skipped unnormalisable study",
+                "skipped invalid study",
                 extra={"nct_id": error.nct_id, "reason": error.reason},
             )
     return TrialPage(trials=trials, skipped=skipped)
 
 
-def _get_page(
+def _fetch_page_with_retries(
     client: httpx.Client,
     params: Mapping[str, str | int],
     sleep: Callable[[float], None],
-) -> _Page:
+) -> _StudiesResponse:
     retrying = Retrying(
-        retry=retry_if_exception(_is_transient),
-        wait=_wait,
+        retry=retry_if_exception(_is_retryable_error),
+        wait=_retry_delay_seconds,
         stop=stop_after_attempt(_MAX_ATTEMPTS),
         sleep=sleep,
         before_sleep=before_sleep_log(logger, logging.WARNING),
         reraise=True,
     )
-    return retrying(_request_page, client, params)
+    return retrying(_fetch_page_once, client, params)
 
 
-def _request_page(client: httpx.Client, params: Mapping[str, str | int]) -> _Page:
+def _fetch_page_once(
+    client: httpx.Client, params: Mapping[str, str | int]
+) -> _StudiesResponse:
     response = client.get("/studies", params=params)
     response.raise_for_status()
-    return _Page.model_validate_json(response.content)
+    return _StudiesResponse.model_validate_json(response.content)
 
 
-def _is_transient(error: BaseException) -> bool:
+def _is_retryable_error(error: BaseException) -> bool:
     if isinstance(error, httpx.HTTPStatusError):
         code = error.response.status_code
         return code == 429 or code >= 500
     return isinstance(error, httpx.TransportError)
 
 
-_backoff = wait_exponential_jitter(initial=1, max=30)
+_exponential_backoff = wait_exponential_jitter(initial=1, max=30)
 
 
-def _wait(state: RetryCallState) -> float:
+def _retry_delay_seconds(state: RetryCallState) -> float:
     error = state.outcome.exception() if state.outcome else None
     if isinstance(error, httpx.HTTPStatusError):
         retry_after = error.response.headers.get("Retry-After", "")
         if retry_after.isdigit():
             return min(float(retry_after), _MAX_WAIT_SECONDS)
-    return _backoff(state)
+    return _exponential_backoff(state)
