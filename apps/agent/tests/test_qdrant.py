@@ -6,6 +6,11 @@ from pydantic import ValidationError
 from qdrant_client import QdrantClient
 from qdrant_client import models as qm
 
+from trialmatch_agent.encoders.pinned_models import (
+    ARTICLE_ENCODER,
+    BM25,
+    QUERY_ENCODER,
+)
 from trialmatch_agent.models import Trial, TrialSex
 from trialmatch_agent.qdrant.collection import (
     COLLECTION,
@@ -16,6 +21,12 @@ from trialmatch_agent.qdrant.collection import (
 from trialmatch_agent.qdrant.points import TrialPoint, point_id
 
 RUN_STARTED = datetime.datetime(2026, 12, 4, 3, 0, tzinfo=datetime.UTC)
+# The models whose vectors the collection holds; the cross-encoder is not one.
+INDEX_REVISIONS = {
+    "ncbi/MedCPT-Article-Encoder": ARTICLE_ENCODER.revision,
+    "ncbi/MedCPT-Query-Encoder": QUERY_ENCODER.revision,
+    "Qdrant/bm25": BM25.revision,
+}
 
 
 class ServerLikeQdrant(QdrantClient):
@@ -82,6 +93,10 @@ def make_trial(nct_id: str = "NCT01234567") -> Trial:
     )
 
 
+def metadata(client: QdrantClient) -> dict[str, Any] | None:
+    return client.get_collection(COLLECTION).config.metadata
+
+
 def index_types(client: QdrantClient) -> dict[str, qm.PayloadSchemaType | None]:
     schema = client.get_collection(COLLECTION).payload_schema
     return {field: info.data_type for field, info in schema.items()}
@@ -105,7 +120,9 @@ def test_first_run_creates_the_collection_and_every_index(
     result = ensure_collection(client)
 
     assert result.created_collection
+    assert result.recorded_model_revisions
     assert set(result.created_indexes) == set(PAYLOAD_INDEXES)
+    assert metadata(client) == {"model_revisions": INDEX_REVISIONS}
     params = client.get_collection(COLLECTION).config.params
     assert isinstance(params.vectors, dict)
     assert params.vectors["dense"].size == 768
@@ -129,8 +146,24 @@ def test_second_run_is_a_no_op(client: ServerLikeQdrant) -> None:
     result = ensure_collection(client)
 
     assert not result.created_collection
+    assert not result.recorded_model_revisions
     assert result.created_indexes == ()
     assert client.get_collection(COLLECTION) == before
+
+
+def test_revisions_are_recorded_on_a_collection_without_them(
+    client: ServerLikeQdrant,
+) -> None:
+    create_collection_by_hand(client, metadata={"owner": "trialmatch"})
+
+    result = ensure_collection(client)
+
+    assert not result.created_collection
+    assert result.recorded_model_revisions
+    assert metadata(client) == {
+        "owner": "trialmatch",
+        "model_revisions": INDEX_REVISIONS,
+    }
 
 
 def test_run_after_partial_setup_creates_only_the_missing_indexes(
@@ -167,8 +200,21 @@ def test_run_after_partial_setup_creates_only_the_missing_indexes(
         {"vectors_config": qm.VectorParams(size=768, distance=qm.Distance.COSINE)},
         {"sparse_vectors_config": {}},
         {"sparse_vectors_config": {"bm25": qm.SparseVectorParams()}},
+        {
+            "metadata": {
+                "model_revisions": INDEX_REVISIONS
+                | {"ncbi/MedCPT-Article-Encoder": "0" * 40}
+            }
+        },
     ],
-    ids=["dense-size", "dense-distance", "unnamed-dense", "no-sparse", "no-idf"],
+    ids=[
+        "dense-size",
+        "dense-distance",
+        "unnamed-dense",
+        "no-sparse",
+        "no-idf",
+        "other-model-revision",
+    ],
 )
 def test_incompatible_collection_raises_and_is_left_intact(
     client: ServerLikeQdrant, overrides: dict[str, Any]

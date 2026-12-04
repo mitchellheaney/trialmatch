@@ -35,6 +35,26 @@ with an error rather than deleting a collection whose shape is wrong.
 uv run python -m trialmatch_agent.qdrant.collection
 ```
 
+The collection's metadata records the model revisions its vectors come
+from (`encoders/pinned_models.py`); setup refuses a collection embedded with
+other revisions.
+
+## Encoders
+
+Sparse vectors are BM25 (fastembed, CPU) and run anywhere. MedCPT (dense
+vectors and the cross-encoder) runs in the `Encoders` GPU class on Modal; its
+image adds the `gpu` dependency group (torch, transformers), which a plain
+`uv sync` does not install. The first container downloads the pinned weights
+into the `trialmatch-model-weights` Volume; later ones reuse them.
+
+Check the GPU encoders end to end (768-d vectors, obvious match ranked first):
+
+```bash
+uv run modal run modal_app.py::smoke_test_encoders
+```
+
+To run MedCPT on CPU locally, add `--group gpu` to `uv run`.
+
 ## Checks
 
 ```bash
