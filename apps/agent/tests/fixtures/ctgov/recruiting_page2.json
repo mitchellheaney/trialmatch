@@ -1,0 +1,91 @@
+{
+  "studies": [
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT07686770",
+          "briefTitle": "Efficacy and Safety of Immunoglobulin Plus Firsekibart in Patients With Kawasaki Disease",
+          "officialTitle": "Efficacy and Safety of Immunoglobulin Plus Firsekibart in Patients With Kawasaki Disease: An Exploratory Randomized Controlled Study"
+        },
+        "statusModule": {
+          "overallStatus": "RECRUITING",
+          "lastUpdatePostDateStruct": {
+            "date": "2026-11-23",
+            "type": "ACTUAL"
+          }
+        },
+        "descriptionModule": {
+          "briefSummary": "This study evaluates the efficacy and safety of the addition of Firsekibart to standard initial treatment (intravenous immunoglobulin \\[IVIG\\] plus aspirin) in children with Acute Kawasaki Disease (KD) ."
+        },
+        "conditionsModule": {
+          "conditions": [
+            "Kawasaki Disease"
+          ]
+        },
+        "armsInterventionsModule": {
+          "interventions": [
+            {
+              "name": "IVIG"
+            },
+            {
+              "name": "Aspirin"
+            },
+            {
+              "name": "Firsekibart"
+            }
+          ]
+        },
+        "eligibilityModule": {
+          "eligibilityCriteria": "Inclusion Criteria:\n\n1. Meeting diagnostic criteria for Kawasaki disease (KD) released by American Heart Association (AHA) in 2024\n2. Diagnosed before the tenth day of illness (with the first day of illness defined as the first day of fever)\n3. Not treated with IVIG yet\n4. Age \\>28 days，\\<18 years\n\nExclusion Criteria:\n\n1. Receiving steroids or other immunosuppressive agents in the previous 30 days;\n2. With a previous history of KD;\n3. Afebrile before enrolment;\n4. Contraindications for subcutaneous injection, including severe local skin infection, ulceration, etc;\n5. Known hypersensitivity to immunoglobulins, Firsekibart, or any of the excipients;\n6. With suspected infectious diseases, such as sepsis, septic meningitis, peritonitis, bacterial pneumonia, varicella, and influenza;\n7. With serious immune diseases, such as immunodeficiency, or chromosomal abnormalities;\n8. With severe hepatic dysfunction (ALT \\> 3 times the upper limit of normal) prior to treatment\n9. Unwillingness to provide written informed consent;\n10. Unlikely to complete at least 3 months of follow-up;\n11. Any other conditions deemed unsuitable for enrolment by investigators.",
+          "healthyVolunteers": false,
+          "sex": "ALL",
+          "minimumAge": "29 Days",
+          "maximumAge": "17 Years",
+          "stdAges": [
+            "CHILD"
+          ]
+        }
+      }
+    },
+    {
+      "protocolSection": {
+        "identificationModule": {
+          "nctId": "NCT07345286",
+          "briefTitle": "Clinical Aspects, Management and Surveillance of Febrile Illnesses in DRC",
+          "officialTitle": "Aspects Cliniques, Prise en Charge et Surveillance Des Maladies fébriles en RDC"
+        },
+        "statusModule": {
+          "overallStatus": "RECRUITING",
+          "lastUpdatePostDateStruct": {
+            "date": "2026-01-15",
+            "type": "ACTUAL"
+          }
+        },
+        "descriptionModule": {
+          "briefSummary": "The epidemiology and outcome of febrile illnesses in the Democratic Republic of Congo (DRC) is poorly documented. The FIKI² study, a prospective observational study of community-acquired febrile illnesses coordinated by ITM and INRB and conducted at 2 clinical sites from 2021 to 2023, has deepened the knowledge of clinical presentation, etiology, outcome and profile of inflammatory/infectious biomarkers (white blood cells and C-reactive protein, or CRP).\n\nThe management of febrile illnesses remains fraught with clinical challenges. Overuse of antibiotics in primary care remains a reality in the field, and has been observed in several studies, including FIKI². A number of initiatives are underway to address this problem, such as the use of biomarkers, the development of treatment guidelines and electronic decision support systems. The FIKI² study highlighted the potential role of CRP in rationalizing antibiotic use. In parallel, the 'AWARE antibiotic book' was published at the end of 2022 by the WHO, providing recommendations on the choice (or otherwise) of antibiotic therapy for over 30 common clinical infections, in both primary care and hospital settings.\n\nBased on the results of the FIKI² study, the main aim of the FI-CARE study is to investigate the impact of these new tools (CRP biomarker, AWARE antibiotic book, and electronic decision support systems) on first-line antibiotic use. Secondly, the study will consolidate previous results from FIKI² sites in terms of monitoring the etiologies of community-acquired febrile illnesses (particularly arboviruses); and reinforce this monitoring at new sites (depending on opportunities). This complementary study will also pursue FIKI²'s strategic objectives of strengthening clinical research capacity and consolidating biobanks in the DRC.\n\nFI-CARE is a prospective, observational, multicenter cohort study of adults and children presenting to the emergency department or outpatient clinic with community-acquired febrile illness. A laboratory component with sample storage in a biobank is added in a modular fashion according to laboratory and research capacities, epidemiological interest and available funds."
+        },
+        "conditionsModule": {
+          "conditions": [
+            "Febrile Illness Acute",
+            "Biomarkers",
+            "Surveillance"
+          ]
+        },
+        "armsInterventionsModule": {},
+        "eligibilityModule": {
+          "eligibilityCriteria": "Inclusion Criteria:\n\n* Ongoing fever objectified at presentation, or documented at home or other health center within 24 hours prior to presentation, defined as: axillary or tympanic temperature \\> 37.5°C, or oral or rectal temperature \\> 38°C.\n* Opportunity for contact between patient (or designated relative) and study team on days 7, 14 and 21.\n* Informed consent to participate signed by the patient (adult) or a legally acceptable representative (child or patients whose condition does not allow them to sign informed consent), with the assent of children aged 12 and over, wherever possible.\n\nExclusion Criteria:\n\n* Child less than two months old.\n* Hospitalization of \\> 48h in the last 14 days.",
+          "healthyVolunteers": true,
+          "sex": "ALL",
+          "minimumAge": "2 Months",
+          "stdAges": [
+            "CHILD",
+            "ADULT",
+            "OLDER_ADULT"
+          ],
+          "studyPopulation": "patients with febrile illness presenting at the study site",
+          "samplingMethod": "PROBABILITY_SAMPLE"
+        }
+      }
+    }
+  ]
+}
