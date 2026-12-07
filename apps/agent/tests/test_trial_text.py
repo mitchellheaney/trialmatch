@@ -1,8 +1,14 @@
 import datetime
+import hashlib
+import json
+from pathlib import Path
 from typing import Any
 
-from trialmatch_agent.encoders.trial_text import TrialText
+from trialmatch_agent.ctgov import study_to_trial
+from trialmatch_agent.encoders.trial_text import TEXT_RECIPE_VERSION, TrialText
 from trialmatch_agent.models import Trial, TrialSex
+
+CTGOV_FIXTURES = Path(__file__).parent / "fixtures" / "ctgov"
 
 
 def make_trial(**overrides: Any) -> Trial:
@@ -52,3 +58,22 @@ def test_as_text_puts_the_title_before_the_body() -> None:
     text = TrialText(title="A title", body="Conditions: Asthma")
 
     assert text.as_text() == "A title\nConditions: Asthma"
+
+
+# sha256 of TrialText.from_trial(...).model_dump_json() for the recorded study,
+# one entry per TEXT_RECIPE_VERSION. Add a new entry; never edit an old one.
+RECIPE_GOLDENS = {
+    1: "f9b897cba80fd2012677db6aa9c02c5624fbe9b0fbdf0bc55ad491fd21ffa4fa",
+}
+
+
+def test_from_trial_output_is_pinned_to_the_text_recipe_version() -> None:
+    raw = json.loads((CTGOV_FIXTURES / "recruiting_page1.json").read_text())
+    text = TrialText.from_trial(study_to_trial(raw["studies"][0]))
+    digest = hashlib.sha256(text.model_dump_json().encode()).hexdigest()
+
+    assert RECIPE_GOLDENS.get(TEXT_RECIPE_VERSION) == digest, (
+        "TrialText.from_trial output changed, and stored vectors were embedded "
+        "from the old text. Bump TEXT_RECIPE_VERSION in trial_text.py and record "
+        f"this digest under the new version in RECIPE_GOLDENS: {digest}"
+    )
