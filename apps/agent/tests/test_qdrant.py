@@ -27,54 +27,6 @@ COLLECTION = collection_name(SPEC)
 OTHER_SPEC = SPEC.model_copy(update={"text_recipe_version": 99})
 
 
-class ServerLikeQdrant(QdrantClient):
-    """In-memory Qdrant that keeps payload indexes and on_disk_payload.
-
-    Local mode ignores both, so on its own it cannot show that setup made them.
-    """
-
-    def __init__(self) -> None:
-        super().__init__(":memory:")
-        self.on_disk_payload: dict[str, bool | None] = {}
-        self.indexes: dict[str, dict[str, qm.PayloadSchemaType]] = {}
-
-    def create_collection(
-        self, collection_name: str, *args: Any, **kwargs: Any
-    ) -> bool:
-        self.on_disk_payload[collection_name] = kwargs.get("on_disk_payload")
-        self.indexes[collection_name] = {}
-        return super().create_collection(collection_name, *args, **kwargs)
-
-    def create_payload_index(
-        self,
-        collection_name: str,
-        field_name: str,
-        field_schema: Any = None,
-        *args: Any,
-        **kwargs: Any,
-    ) -> qm.UpdateResult:
-        assert isinstance(field_schema, qm.PayloadSchemaType)
-        self.indexes[collection_name][field_name] = field_schema
-        return qm.UpdateResult(operation_id=0, status=qm.UpdateStatus.COMPLETED)
-
-    def get_collection(self, collection_name: str, **kwargs: Any) -> qm.CollectionInfo:
-        info = super().get_collection(collection_name, **kwargs)
-        params = info.config.params.model_copy(
-            update={"on_disk_payload": self.on_disk_payload[collection_name]}
-        )
-        schema = {
-            field: qm.PayloadIndexInfo(data_type=data_type, points=0)
-            for field, data_type in self.indexes[collection_name].items()
-        }
-        config = info.config.model_copy(update={"params": params})
-        return info.model_copy(update={"config": config, "payload_schema": schema})
-
-
-@pytest.fixture
-def client() -> ServerLikeQdrant:
-    return ServerLikeQdrant()
-
-
 def make_trial(nct_id: str = "NCT01234567") -> Trial:
     return Trial(
         nct_id=nct_id,
@@ -113,7 +65,7 @@ def create_collection_by_hand(client: QdrantClient, **overrides: Any) -> None:
 
 
 def test_first_run_creates_the_collection_and_every_index(
-    client: ServerLikeQdrant,
+    client: QdrantClient,
 ) -> None:
     result = ensure_collection(client, SPEC)
 
@@ -138,7 +90,7 @@ def test_first_run_creates_the_collection_and_every_index(
     }
 
 
-def test_second_run_is_a_no_op(client: ServerLikeQdrant) -> None:
+def test_second_run_is_a_no_op(client: QdrantClient) -> None:
     ensure_collection(client, SPEC)
     before = client.get_collection(COLLECTION)
 
@@ -151,7 +103,7 @@ def test_second_run_is_a_no_op(client: ServerLikeQdrant) -> None:
 
 
 def test_spec_is_recorded_on_a_collection_without_it(
-    client: ServerLikeQdrant,
+    client: QdrantClient,
 ) -> None:
     create_collection_by_hand(client, metadata={"owner": "trialmatch"})
 
@@ -165,7 +117,7 @@ def test_spec_is_recorded_on_a_collection_without_it(
     }
 
 
-def test_each_spec_gets_its_own_collection(client: ServerLikeQdrant) -> None:
+def test_each_spec_gets_its_own_collection(client: QdrantClient) -> None:
     ensure_collection(client, SPEC)
 
     result = ensure_collection(client, OTHER_SPEC)
@@ -176,7 +128,7 @@ def test_each_spec_gets_its_own_collection(client: ServerLikeQdrant) -> None:
 
 
 def test_run_after_partial_setup_creates_only_the_missing_indexes(
-    client: ServerLikeQdrant,
+    client: QdrantClient,
 ) -> None:
     create_collection_by_hand(client)
     client.create_payload_index(COLLECTION, "sex", qm.PayloadSchemaType.KEYWORD)
@@ -221,7 +173,7 @@ def test_run_after_partial_setup_creates_only_the_missing_indexes(
     ],
 )
 def test_incompatible_collection_raises_and_is_left_intact(
-    client: ServerLikeQdrant, overrides: dict[str, Any]
+    client: QdrantClient, overrides: dict[str, Any]
 ) -> None:
     create_collection_by_hand(client, **overrides)
     before = client.get_collection(COLLECTION)
@@ -232,7 +184,7 @@ def test_incompatible_collection_raises_and_is_left_intact(
     assert client.get_collection(COLLECTION) == before
 
 
-def test_index_with_the_wrong_type_raises(client: ServerLikeQdrant) -> None:
+def test_index_with_the_wrong_type_raises(client: QdrantClient) -> None:
     create_collection_by_hand(client)
     client.create_payload_index(COLLECTION, "sex", qm.PayloadSchemaType.INTEGER)
 
@@ -243,7 +195,7 @@ def test_index_with_the_wrong_type_raises(client: ServerLikeQdrant) -> None:
 
 
 def test_alias_is_created_then_moved_and_old_collections_stay(
-    client: ServerLikeQdrant,
+    client: QdrantClient,
 ) -> None:
     first = ensure_collection(client, SPEC).collection
     second = ensure_collection(client, OTHER_SPEC).collection
@@ -259,7 +211,7 @@ def test_alias_is_created_then_moved_and_old_collections_stay(
 
 
 def test_a_real_collection_named_like_the_alias_blocks_it_and_is_kept(
-    client: ServerLikeQdrant,
+    client: QdrantClient,
 ) -> None:
     check_alias_free(client)
     client.create_collection(ALIAS, vectors_config={})
@@ -275,7 +227,7 @@ def test_point_id_is_stable_and_differs_per_trial() -> None:
     assert point_id("NCT01234567") != point_id("NCT07654321")
 
 
-def test_payload_round_trips_through_qdrant(client: ServerLikeQdrant) -> None:
+def test_payload_round_trips_through_qdrant(client: QdrantClient) -> None:
     ensure_collection(client, SPEC)
     trial = make_trial()
     payload = TrialPoint.from_trial(
