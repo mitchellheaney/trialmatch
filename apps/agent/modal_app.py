@@ -3,6 +3,7 @@
 Dev:    uv run modal serve modal_app.py   (hot-reloading dev URL)
 Deploy: uv run modal deploy modal_app.py
 Encoders smoke test (GPU): uv run modal run modal_app.py::smoke_test_encoders
+Index sync now (also runs daily once deployed): uv run modal run modal_app.py::sync
 """
 
 from collections.abc import Sequence
@@ -14,9 +15,10 @@ from fastapi import FastAPI
 from trialmatch_agent.encoders.smoke_check import check_encoders
 from trialmatch_agent.encoders.trial_text import TrialText
 
+# uv_sync has no no_dev flag, and uv sync installs the dev group by default.
 image = (
     modal.Image.debian_slim(python_version="3.13")
-    .uv_sync()
+    .uv_sync(extra_options="--no-dev")
     .add_local_python_source("trialmatch_agent")
 )
 
@@ -24,7 +26,7 @@ image = (
 # stay small. Import modules that need them inside the GPU class only.
 encoders_image = (
     modal.Image.debian_slim(python_version="3.13")
-    .uv_sync(groups=["gpu"])
+    .uv_sync(groups=["gpu"], extra_options="--no-dev")
     .add_local_python_source("trialmatch_agent")
 )
 
@@ -91,6 +93,21 @@ class RemoteEncoders:
     def rerank(self, query: str, documents: Sequence[str]) -> list[float]:
         """One cross-encoder score per document, computed on the GPU class."""
         return self._encoders.rerank.remote(query, list(documents))
+
+
+# The first run backfills every recruiting trial, so allow it hours; one
+# container at a time means a slow run is never overlapped by the next one.
+@app.function(
+    schedule=modal.Cron("0 6 * * *"),
+    secrets=[modal.Secret.from_name("trialmatch-agent")],
+    timeout=6 * 60 * 60,
+    max_containers=1,
+)
+def sync() -> None:
+    """Sync the trials index with CT.gov, embedding on the Encoders GPU class."""
+    from trialmatch_agent.sync import main
+
+    main(RemoteEncoders())
 
 
 @app.local_entrypoint()

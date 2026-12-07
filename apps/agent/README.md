@@ -59,6 +59,24 @@ uv run modal run modal_app.py::smoke_test_encoders
 
 To run MedCPT on CPU locally, add `--group gpu` to `uv run`.
 
+## Index sync
+
+`sync.py` fills the current spec's collection from ClinicalTrials.gov and
+keeps it in sync. The first run is the backfill; later runs embed only new or
+changed trials (by `content_hash`), refresh the rest, and delete trials that
+stopped recruiting. The delete, and moving the `trials` alias to this
+collection, happen only if the run fetched at least 95% of CT.gov's
+`totalCount`. It is safe to rerun at any time, including after a crash.
+
+Once deployed it runs daily at 06:00 UTC. Run it now with:
+
+```bash
+uv run modal run modal_app.py::sync
+```
+
+It reads every key from the `trialmatch-agent` Modal Secret and logs one JSON
+summary line (fetched, new, updated, unchanged, deleted, sweep skipped).
+
 ## Checks
 
 ```bash
