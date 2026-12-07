@@ -6,27 +6,25 @@ from pydantic import ValidationError
 from qdrant_client import QdrantClient
 from qdrant_client import models as qm
 
-from trialmatch_agent.encoders.pinned_models import (
-    ARTICLE_ENCODER,
-    BM25,
-    QUERY_ENCODER,
-)
+from trialmatch_agent.encoders.embedding_spec import CURRENT_SPEC
 from trialmatch_agent.models import Trial, TrialSex
 from trialmatch_agent.qdrant.collection import (
-    COLLECTION,
+    ALIAS,
     PAYLOAD_INDEXES,
+    AliasBlockedError,
     IncompatibleCollectionError,
+    alias_target,
+    check_alias_free,
+    collection_name,
     ensure_collection,
+    point_alias,
 )
 from trialmatch_agent.qdrant.points import TrialPoint, point_id
 
 RUN_STARTED = datetime.datetime(2026, 12, 4, 3, 0, tzinfo=datetime.UTC)
-# The models whose vectors the collection holds; the cross-encoder is not one.
-INDEX_REVISIONS = {
-    "ncbi/MedCPT-Article-Encoder": ARTICLE_ENCODER.revision,
-    "ncbi/MedCPT-Query-Encoder": QUERY_ENCODER.revision,
-    "Qdrant/bm25": BM25.revision,
-}
+SPEC = CURRENT_SPEC
+COLLECTION = collection_name(SPEC)
+OTHER_SPEC = SPEC.model_copy(update={"text_recipe_version": 99})
 
 
 class ServerLikeQdrant(QdrantClient):
@@ -117,12 +115,13 @@ def create_collection_by_hand(client: QdrantClient, **overrides: Any) -> None:
 def test_first_run_creates_the_collection_and_every_index(
     client: ServerLikeQdrant,
 ) -> None:
-    result = ensure_collection(client)
+    result = ensure_collection(client, SPEC)
 
+    assert result.collection == f"trials_{SPEC.short_hash}"
     assert result.created_collection
-    assert result.recorded_model_revisions
+    assert result.recorded_embedding_spec
     assert set(result.created_indexes) == set(PAYLOAD_INDEXES)
-    assert metadata(client) == {"model_revisions": INDEX_REVISIONS}
+    assert metadata(client) == {"embedding_spec": SPEC.model_dump(mode="json")}
     params = client.get_collection(COLLECTION).config.params
     assert isinstance(params.vectors, dict)
     assert params.vectors["dense"].size == 768
@@ -140,30 +139,40 @@ def test_first_run_creates_the_collection_and_every_index(
 
 
 def test_second_run_is_a_no_op(client: ServerLikeQdrant) -> None:
-    ensure_collection(client)
+    ensure_collection(client, SPEC)
     before = client.get_collection(COLLECTION)
 
-    result = ensure_collection(client)
+    result = ensure_collection(client, SPEC)
 
     assert not result.created_collection
-    assert not result.recorded_model_revisions
+    assert not result.recorded_embedding_spec
     assert result.created_indexes == ()
     assert client.get_collection(COLLECTION) == before
 
 
-def test_revisions_are_recorded_on_a_collection_without_them(
+def test_spec_is_recorded_on_a_collection_without_it(
     client: ServerLikeQdrant,
 ) -> None:
     create_collection_by_hand(client, metadata={"owner": "trialmatch"})
 
-    result = ensure_collection(client)
+    result = ensure_collection(client, SPEC)
 
     assert not result.created_collection
-    assert result.recorded_model_revisions
+    assert result.recorded_embedding_spec
     assert metadata(client) == {
         "owner": "trialmatch",
-        "model_revisions": INDEX_REVISIONS,
+        "embedding_spec": SPEC.model_dump(mode="json"),
     }
+
+
+def test_each_spec_gets_its_own_collection(client: ServerLikeQdrant) -> None:
+    ensure_collection(client, SPEC)
+
+    result = ensure_collection(client, OTHER_SPEC)
+
+    assert result.created_collection
+    assert result.collection == collection_name(OTHER_SPEC) != COLLECTION
+    assert client.collection_exists(COLLECTION)
 
 
 def test_run_after_partial_setup_creates_only_the_missing_indexes(
@@ -173,7 +182,7 @@ def test_run_after_partial_setup_creates_only_the_missing_indexes(
     client.create_payload_index(COLLECTION, "sex", qm.PayloadSchemaType.KEYWORD)
     client.create_payload_index(COLLECTION, "nct_id", qm.PayloadSchemaType.KEYWORD)
 
-    result = ensure_collection(client)
+    result = ensure_collection(client, SPEC)
 
     assert not result.created_collection
     assert set(result.created_indexes) == {
@@ -200,12 +209,7 @@ def test_run_after_partial_setup_creates_only_the_missing_indexes(
         {"vectors_config": qm.VectorParams(size=768, distance=qm.Distance.COSINE)},
         {"sparse_vectors_config": {}},
         {"sparse_vectors_config": {"bm25": qm.SparseVectorParams()}},
-        {
-            "metadata": {
-                "model_revisions": INDEX_REVISIONS
-                | {"ncbi/MedCPT-Article-Encoder": "0" * 40}
-            }
-        },
+        {"metadata": {"embedding_spec": OTHER_SPEC.model_dump(mode="json")}},
     ],
     ids=[
         "dense-size",
@@ -213,7 +217,7 @@ def test_run_after_partial_setup_creates_only_the_missing_indexes(
         "unnamed-dense",
         "no-sparse",
         "no-idf",
-        "other-model-revision",
+        "other-embedding-spec",
     ],
 )
 def test_incompatible_collection_raises_and_is_left_intact(
@@ -223,7 +227,7 @@ def test_incompatible_collection_raises_and_is_left_intact(
     before = client.get_collection(COLLECTION)
 
     with pytest.raises(IncompatibleCollectionError):
-        ensure_collection(client)
+        ensure_collection(client, SPEC)
 
     assert client.get_collection(COLLECTION) == before
 
@@ -233,9 +237,37 @@ def test_index_with_the_wrong_type_raises(client: ServerLikeQdrant) -> None:
     client.create_payload_index(COLLECTION, "sex", qm.PayloadSchemaType.INTEGER)
 
     with pytest.raises(IncompatibleCollectionError):
-        ensure_collection(client)
+        ensure_collection(client, SPEC)
 
     assert index_types(client) == {"sex": qm.PayloadSchemaType.INTEGER}
+
+
+def test_alias_is_created_then_moved_and_old_collections_stay(
+    client: ServerLikeQdrant,
+) -> None:
+    first = ensure_collection(client, SPEC).collection
+    second = ensure_collection(client, OTHER_SPEC).collection
+    assert alias_target(client) is None
+
+    assert point_alias(client, first)
+    assert alias_target(client) == first
+    assert not point_alias(client, first)
+
+    assert point_alias(client, second)
+    assert alias_target(client) == second
+    assert {c.name for c in client.get_collections().collections} == {first, second}
+
+
+def test_a_real_collection_named_like_the_alias_blocks_it_and_is_kept(
+    client: ServerLikeQdrant,
+) -> None:
+    check_alias_free(client)
+    client.create_collection(ALIAS, vectors_config={})
+
+    with pytest.raises(AliasBlockedError):
+        check_alias_free(client)
+
+    assert client.collection_exists(ALIAS)
 
 
 def test_point_id_is_stable_and_differs_per_trial() -> None:
@@ -244,7 +276,7 @@ def test_point_id_is_stable_and_differs_per_trial() -> None:
 
 
 def test_payload_round_trips_through_qdrant(client: ServerLikeQdrant) -> None:
-    ensure_collection(client)
+    ensure_collection(client, SPEC)
     trial = make_trial()
     payload = TrialPoint.from_trial(
         trial, RUN_STARTED.astimezone(datetime.timezone.max)

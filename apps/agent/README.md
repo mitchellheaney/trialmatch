@@ -27,17 +27,21 @@ uv run modal serve modal_app.py
 
 ## Qdrant collection
 
-Create the `trials` collection and its payload indexes on the Qdrant at
-`QDRANT_URL`. It is safe to rerun: it only adds what is missing, and stops
-with an error rather than deleting a collection whose shape is wrong.
+Vectors from different models never share a collection. The embedding spec
+(`encoders/embedding_spec.py`: the index model revisions plus
+`TEXT_RECIPE_VERSION`) is hashed into the collection name, `trials_<hash>`,
+and recorded in its metadata. Search reads the `trials` alias, which the
+sync moves to a spec's collection once a complete run has filled it. Old
+collections are never deleted.
+
+Create the current spec's collection and its payload indexes on the Qdrant
+at `QDRANT_URL` (the sync also does this itself). It is safe to rerun: it
+only adds what is missing, and stops with an error rather than deleting a
+collection whose shape or spec is wrong.
 
 ```bash
 uv run python -m trialmatch_agent.qdrant.collection
 ```
-
-The collection's metadata records the model revisions its vectors come
-from (`encoders/pinned_models.py`); setup refuses a collection embedded with
-other revisions.
 
 ## Encoders
 
