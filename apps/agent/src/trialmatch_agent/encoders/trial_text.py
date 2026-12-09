@@ -6,6 +6,10 @@ from pydantic import BaseModel, ConfigDict
 
 from trialmatch_agent.models import Trial
 
+# Bump whenever from_trial's output changes, so the sync builds a new collection
+# instead of mixing vectors of old and new text in one.
+TEXT_RECIPE_VERSION = 1
+
 
 class TrialText(BaseModel):
     """A trial's title and the body text encoded with it."""

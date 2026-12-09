@@ -27,17 +27,21 @@ uv run modal serve modal_app.py
 
 ## Qdrant collection
 
-Create the `trials` collection and its payload indexes on the Qdrant at
-`QDRANT_URL`. It is safe to rerun: it only adds what is missing, and stops
-with an error rather than deleting a collection whose shape is wrong.
+Vectors from different models never share a collection. The embedding spec
+(`encoders/embedding_spec.py`: the index model revisions plus
+`TEXT_RECIPE_VERSION`) is hashed into the collection name, `trials_<hash>`,
+and recorded in its metadata. Search reads the `trials` alias, which the
+sync moves to a spec's collection once a complete run has filled it. Old
+collections are never deleted.
+
+Create the current spec's collection and its payload indexes on the Qdrant
+at `QDRANT_URL` (the sync also does this itself). It is safe to rerun: it
+only adds what is missing, and stops with an error rather than deleting a
+collection whose shape or spec is wrong.
 
 ```bash
 uv run python -m trialmatch_agent.qdrant.collection
 ```
-
-The collection's metadata records the model revisions its vectors come
-from (`encoders/pinned_models.py`); setup refuses a collection embedded with
-other revisions.
 
 ## Encoders
 
@@ -55,6 +59,24 @@ uv run modal run modal_app.py::smoke_test_encoders
 
 To run MedCPT on CPU locally, add `--group gpu` to `uv run`.
 
+## Index sync
+
+`sync.py` fills the current spec's collection from ClinicalTrials.gov and
+keeps it in sync. The first run is the backfill; later runs embed only new or
+changed trials (by `content_hash`), refresh the rest, and delete trials that
+stopped recruiting. The delete, and moving the `trials` alias to this
+collection, happen only if the run fetched at least 95% of CT.gov's
+`totalCount`. It is safe to rerun at any time, including after a crash.
+
+Once deployed it runs daily at 06:00 UTC. Run it now with:
+
+```bash
+uv run modal run modal_app.py::sync
+```
+
+It reads every key from the `trialmatch-agent` Modal Secret and logs one JSON
+summary line (fetched, new, updated, unchanged, deleted, sweep skipped).
+
 ## Checks
 
 ```bash
@@ -64,6 +86,12 @@ uv run ruff check . && uv run ruff format --check .
 
 ## Deploy
 
+`.github/workflows/deploy-agent.yml` runs `modal deploy` on every push to
+`main` that touches `apps/agent`, after the unit tests pass. It needs the
+`MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` repository secrets, from a token for
+the personal TrialMatch workspace. The deployed app scales to zero between
+calls, and the daily sync cron only runs on a deployed app. To deploy by hand:
+
 ```bash
-uv run modal deploy modal_app.py
+MODAL_PROFILE=trialmatch uv run modal deploy modal_app.py
 ```
