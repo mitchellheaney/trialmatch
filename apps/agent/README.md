@@ -86,6 +86,12 @@ uv run ruff check . && uv run ruff format --check .
 
 ## Deploy
 
+`.github/workflows/deploy-agent.yml` runs `modal deploy` on every push to
+`main` that touches `apps/agent`, after the unit tests pass. It needs the
+`MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` repository secrets, from a token for
+the personal TrialMatch workspace. The deployed app scales to zero between
+calls, and the daily sync cron only runs on a deployed app. To deploy by hand:
+
 ```bash
-uv run modal deploy modal_app.py
+MODAL_PROFILE=trialmatch uv run modal deploy modal_app.py
 ```

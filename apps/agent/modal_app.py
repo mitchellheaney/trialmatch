@@ -1,7 +1,7 @@
 """Modal entrypoint for the agent service.
 
 Dev:    uv run modal serve modal_app.py   (hot-reloading dev URL)
-Deploy: uv run modal deploy modal_app.py
+Deploy: CI on each push to main (.github/workflows/deploy-agent.yml)
 Encoders smoke test (GPU): uv run modal run modal_app.py::smoke_test_encoders
 Index sync now (also runs daily once deployed): uv run modal run modal_app.py::sync
 """

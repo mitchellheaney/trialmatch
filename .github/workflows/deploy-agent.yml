@@ -1,0 +1,44 @@
+name: Deploy agent
+
+# Deploys the Modal app (API, GPU encoders and the daily sync cron) whenever
+# agent code reaches main. A deployed app scales to zero between calls, and the
+# cron only runs on a deployed app, never on a `modal run`.
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/agent/**
+      - .github/workflows/deploy-agent.yml
+  workflow_dispatch:
+
+# Queue deploys rather than cancel one halfway through.
+concurrency:
+  group: deploy-agent
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to Modal
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/agent
+    env:
+      # A token for the personal TrialMatch workspace; it decides where the
+      # app is deployed.
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      # CI runs on the PR, but main can still break after a merge.
+      - name: Unit tests
+        run: uv run pytest
+      - name: Deploy
+        run: uv run modal deploy modal_app.py
