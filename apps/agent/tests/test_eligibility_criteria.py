@@ -11,9 +11,13 @@ import modal
 import pytest
 from anthropic import AsyncAnthropic
 
-from trialmatch_agent.check import TrialCheck, TrialCheckError, check_trials
 from trialmatch_agent.config import get_settings
 from trialmatch_agent.criteria import split_criteria
+from trialmatch_agent.eligibility_criteria import (
+    TrialCheck,
+    TrialCheckError,
+    check_trials,
+)
 from trialmatch_agent.encoders.bm25 import pinned_bm25
 from trialmatch_agent.models import (
     CriterionType,
