@@ -116,6 +116,28 @@ def run(client: QdrantClient, patient: PatientProfile) -> list[Trial]:
 
 
 @pytest.mark.parametrize(
+    ("years", "months", "expected"),
+    [
+        (17, 6, [ANY_AGE, CHILDREN]),
+        (17, 11, [ANY_AGE, CHILDREN]),
+        (18, 0, [ANY_AGE, ADULTS_TO_65, WOMEN, MEN]),
+    ],
+    ids=["17y6m", "17y11m", "18y"],
+)
+def test_an_age_maximum_admits_the_patient_until_their_next_birthday(
+    client: QdrantClient, years: int, months: int, expected: list[Trial]
+) -> None:
+    index(client, [point(t) for t in TRIALS])
+    patient = profile(None, None).model_copy(
+        update={"stated_age": StatedAge(years=years, months=months, weeks=0, days=0)}
+    )
+
+    found = run(client, patient)
+
+    assert sorted(found, key=lambda t: t.nct_id) == expected
+
+
+@pytest.mark.parametrize(
     ("age", "sex", "expected"),
     [
         (65, PatientSex.FEMALE, [ANY_AGE, ADULTS_TO_65, WOMEN]),

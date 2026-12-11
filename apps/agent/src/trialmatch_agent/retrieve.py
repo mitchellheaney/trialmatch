@@ -49,9 +49,11 @@ def _eligibility_filter(profile: PatientProfile) -> qm.Filter:
     conditions: list[qm.Condition] = []
     age = profile.age_years
     if age is not None:
+        # CT.gov's "17 Years" maximum admits a patient until their 18th
+        # birthday, so the maximum is compared with whole completed years.
         conditions += [
             _no_limit_or("min_age_years", qm.Range(lte=age)),
-            _no_limit_or("max_age_years", qm.Range(gte=age)),
+            _no_limit_or("max_age_years", qm.Range(gte=int(age))),
         ]
     if profile.sex in (PatientSex.FEMALE, PatientSex.MALE):
         accepted = [TrialSex(profile.sex), TrialSex.ALL]
