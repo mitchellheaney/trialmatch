@@ -7,7 +7,6 @@ from collections.abc import Sequence
 from typing import Any
 
 import httpx2
-import modal
 import pytest
 from anthropic import AsyncAnthropic
 
@@ -19,6 +18,7 @@ from trialmatch_agent.eligibility_criteria import (
     check_trials,
 )
 from trialmatch_agent.encoders.bm25 import pinned_bm25
+from trialmatch_agent.encoders.remote import RemoteEncoders
 from trialmatch_agent.models import (
     CriterionType,
     CriterionVerdict,
@@ -469,24 +469,6 @@ def test_no_trials_makes_no_call() -> None:
     assert claude.bodies == []
 
 
-class DeployedEncoders:
-    """The deployed Modal GPU class, as a DenseEncoder and a Reranker."""
-
-    def __init__(self) -> None:
-        self._encoders = modal.Cls.from_name("trialmatch-agent", "Encoders")()
-
-    def embed_trials(self, texts: Sequence[Any]) -> list[list[float]]:
-        raise AssertionError("retrieval never embeds trials")
-
-    def embed_queries(self, queries: Sequence[str]) -> list[list[float]]:
-        vectors: list[list[float]] = self._encoders.embed_queries.remote(list(queries))
-        return vectors
-
-    def rerank(self, query: str, documents: Sequence[str]) -> list[float]:
-        scores: list[float] = self._encoders.rerank.remote(query, list(documents))
-        return scores
-
-
 LIVE_NOTE = (
     "A 58-year-old postmenopausal woman has metastatic breast cancer. The "
     "primary tumour was HER2-positive invasive ductal carcinoma (IHC 3+). CT "
@@ -520,7 +502,7 @@ def test_live_check_marks_her2_negative_trials_as_failing() -> None:
             "postmenopausal woman advanced breast cancer second-line therapy",
         ],
     )
-    encoders = DeployedEncoders()
+    encoders = RemoteEncoders()
     qdrant = make_qdrant_client(get_settings())
     try:
         candidates = retrieve(qdrant, patient, dense=encoders, sparse=pinned_bm25())

@@ -1,13 +1,12 @@
 import datetime
 import time
 from collections.abc import Sequence
-from typing import Any
 
-import modal
 import pytest
 
 from trialmatch_agent.config import get_settings
 from trialmatch_agent.encoders.bm25 import pinned_bm25
+from trialmatch_agent.encoders.remote import RemoteEncoders
 from trialmatch_agent.encoders.trial_text import TrialText
 from trialmatch_agent.models import (
     PatientProfile,
@@ -120,24 +119,6 @@ def test_no_candidates_makes_no_reranker_call() -> None:
     assert fake.calls == []
 
 
-class DeployedEncoders:
-    """The deployed Modal GPU class, as a DenseEncoder and a Reranker."""
-
-    def __init__(self) -> None:
-        self._encoders = modal.Cls.from_name("trialmatch-agent", "Encoders")()
-
-    def embed_trials(self, texts: Sequence[Any]) -> list[list[float]]:
-        raise AssertionError("retrieval never embeds trials")
-
-    def embed_queries(self, queries: Sequence[str]) -> list[list[float]]:
-        vectors: list[list[float]] = self._encoders.embed_queries.remote(list(queries))
-        return vectors
-
-    def rerank(self, query: str, documents: Sequence[str]) -> list[float]:
-        scores: list[float] = self._encoders.rerank.remote(query, list(documents))
-        return scores
-
-
 @pytest.mark.live
 def test_live_rerank_of_retrieved_candidates() -> None:
     patient = PatientProfile(
@@ -151,7 +132,7 @@ def test_live_rerank_of_retrieved_candidates() -> None:
             "postmenopausal woman advanced breast cancer second-line therapy",
         ],
     )
-    encoders = DeployedEncoders()
+    encoders = RemoteEncoders()
     qdrant = make_qdrant_client(get_settings())
     try:
         candidates = retrieve(qdrant, patient, dense=encoders, sparse=pinned_bm25())
