@@ -39,6 +39,9 @@ gpu = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Live tests call paid APIs, so they run only when asked: pytest -m live
+addopts = "-m 'not live'"
+markers = ["live: calls a real external API; run with -m live"]
 
 [tool.ruff]
 line-length = 88

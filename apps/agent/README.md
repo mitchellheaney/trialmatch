@@ -84,6 +84,9 @@ uv run pytest
 uv run ruff check . && uv run ruff format --check .
 ```
 
+`uv run pytest` skips tests marked `live`, which call paid APIs with the keys
+in `.env`. Run them on purpose with `uv run pytest -m live -s`.
+
 ## Deploy
 
 `.github/workflows/deploy-agent.yml` runs `modal deploy` on every push to

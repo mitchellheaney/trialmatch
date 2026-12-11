@@ -6,7 +6,7 @@ import json
 import uuid
 from enum import StrEnum
 from functools import cached_property
-from typing import Annotated, Self
+from typing import Annotated, NamedTuple, Self
 
 from pydantic import (
     BaseModel,
@@ -19,6 +19,11 @@ from pydantic import (
 
 NctId = Annotated[str, StringConstraints(pattern=r"^NCT\d{8}$")]
 AgeYears = Annotated[float, Field(ge=0)]
+
+# Same year length as ctgov.parse_age_years, so patient and trial ages agree.
+_DAYS_PER_MONTH = 365.25 / 12
+# Anything older is a misread, not a patient.
+_MAX_AGE_MONTHS = 150 * 12
 
 
 class TrialSex(StrEnum):
@@ -34,6 +39,39 @@ class PatientSex(StrEnum):
 
     FEMALE = "FEMALE"
     MALE = "MALE"
+    # Stated in the note but neither FEMALE nor MALE (for example intersex).
+    # Retrieval treats it like unknown and leaves sex to the criterion checker.
+    OTHER = "OTHER"
+
+
+class Age(NamedTuple):
+    """An age as whole years plus the months left over."""
+
+    years: int
+    months: int
+
+
+class StatedAge(BaseModel):
+    """An age copied from a note in the units it was written in, unconverted."""
+
+    model_config = ConfigDict(frozen=True)
+
+    years: int = Field(ge=0)
+    months: int = Field(ge=0)
+    weeks: int = Field(ge=0)
+    days: int = Field(ge=0)
+
+    @property
+    def total_months(self) -> int:
+        """The age in whole completed months."""
+        days = self.weeks * 7 + self.days
+        return self.years * 12 + self.months + int(days / _DAYS_PER_MONTH)
+
+    @model_validator(mode="after")
+    def _plausible(self) -> Self:
+        if self.total_months > _MAX_AGE_MONTHS:
+            raise ValueError(f"an age of {self.total_months} months is implausible")
+        return self
 
 
 class CriterionType(StrEnum):
@@ -101,11 +139,32 @@ class PatientProfile(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    age_years: AgeYears | None
+    # Claude copies the age as written and code converts it, so a slip in
+    # model arithmetic cannot drop the right trials from the age filter.
+    stated_age: StatedAge | None
     sex: PatientSex | None
     conditions: list[str]
     key_findings: list[str]
     search_queries: list[str] = Field(min_length=3, max_length=5)
+
+    @property
+    def age_months(self) -> int | None:
+        """The age in whole completed months."""
+        return None if self.stated_age is None else self.stated_age.total_months
+
+    @property
+    def age(self) -> Age | None:
+        """The age as years plus months, for display."""
+        if self.age_months is None:
+            return None
+        return Age(*divmod(self.age_months, 12))
+
+    @property
+    def age_years(self) -> float | None:
+        """The age in fractional years, comparable with Trial.min_age_years."""
+        if self.age_months is None:
+            return None
+        return self.age_months / 12
 
 
 class CriterionVerdict(BaseModel):
