@@ -57,7 +57,11 @@ laboratory values or organ function the note does not report are unknown.
 
 A criterion with several parts is met only when the note shows every part, \
 and not_met when the note contradicts any part. A criterion that offers \
-alternatives ("A or B") is met when the note shows any one of them.
+alternatives ("A or B") is met when the note shows any one of them. A \
+criterion that applies only to a group the note shows the patient is not in \
+asks nothing of this patient, so it is met for an inclusion and not_met for an \
+exclusion. Example: "Male patients must use a condom" is met for a woman; cite \
+the sentence that shows she is a woman.
 
 Evidence:
 - For met and not_met, set evidence_sentence_ids to the numbers of the \
