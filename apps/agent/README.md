@@ -85,7 +85,9 @@ uv run ruff check . && uv run ruff format --check .
 ```
 
 `uv run pytest` skips tests marked `live`, which call paid APIs with the keys
-in `.env`. Run them on purpose with `uv run pytest -m live -s`.
+in `.env`. Run them on purpose with `uv run pytest -m live -s`. The
+retrieval test also calls the deployed `Encoders` class, so the active Modal
+profile must be the workspace the app is deployed to.
 
 ## Deploy
 
