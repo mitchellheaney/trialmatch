@@ -151,10 +151,14 @@ def sse(
 
 
 class FakeClaude:
-    """Streams canned replies per trial and records each request body."""
+    """Streams canned replies per trial and records each request body.
 
-    def __init__(self, replies: dict[str, list[str]]) -> None:
-        self.replies = {nct_id: list(queue) for nct_id, queue in replies.items()}
+    Replies are keyed by NCT id, or by (NCT id, first criterion index in the
+    request) to answer one chunk of a long trial.
+    """
+
+    def __init__(self, replies: dict[str | tuple[str, int], list[str]]) -> None:
+        self.replies = {key: list(queue) for key, queue in replies.items()}
         self.bodies: list[dict[str, Any]] = []
         self.hold_first: asyncio.Event | None = None
         self.client = AsyncAnthropic(
@@ -170,9 +174,11 @@ class FakeClaude:
         self.bodies.append(body)
         if len(self.bodies) == 1 and self.hold_first is not None:
             await self.hold_first.wait()
+        chunk = (nct_id_of(body), criterion_indexes(body)[0])
+        key = chunk if chunk in self.replies else chunk[0]
         return httpx2.Response(
             200,
-            text=self.replies[nct_id_of(body)].pop(0),
+            text=self.replies[key].pop(0),
             headers={"content-type": "text/event-stream"},
         )
 
@@ -184,6 +190,11 @@ def nct_id_of(body: dict[str, Any]) -> str:
     match = re.search(r"NCT\d{8}", body["messages"][0]["content"][1]["text"])
     assert match is not None
     return match[0]
+
+
+def criterion_indexes(body: dict[str, Any]) -> list[int]:
+    criteria = body["messages"][0]["content"][1]["text"]
+    return [int(i) for i in re.findall(r"^\[(\d+)\] \(", criteria, re.MULTILINE)]
 
 
 def check_one(*replies: str) -> tuple[TrialCheck, FakeClaude]:
@@ -467,6 +478,115 @@ def test_no_trials_makes_no_call() -> None:
 
     assert claude.check([]) == []
     assert claude.bodies == []
+
+
+def long_trial(n: int, criteria: int) -> Trial:
+    lines = "\n".join(f"* Requirement number {i}" for i in range(criteria))
+    return trial(n, eligibility_text=f"Inclusion Criteria:\n{lines}")
+
+
+def chunk_reply(
+    start: int, stop: int, *, model: str = "claude-haiku-5-5", usage: Usage
+) -> str:
+    """Unknown verdicts for criteria start to stop - 1."""
+    verdicts = [verdict(i, "unknown") for i in range(start, stop)]
+    return sse("end_turn", verdicts, model=model, usage=usage)
+
+
+@pytest.mark.parametrize(
+    ("criteria", "chunks"),
+    [
+        (40, [range(0, 40)]),
+        (41, [range(0, 40), range(40, 41)]),
+        (95, [range(0, 40), range(40, 80), range(80, 95)]),
+    ],
+)
+def test_checks_a_long_trial_in_chunks_of_forty_and_merges_them(
+    criteria: int, chunks: list[range]
+) -> None:
+    long = long_trial(1, criteria)
+    claude = FakeClaude(
+        {
+            (long.nct_id, chunk.start): [
+                chunk_reply(chunk.start, chunk.stop, usage=Usage(input_tokens=10**k))
+            ]
+            for k, chunk in enumerate(chunks)
+        }
+    )
+
+    [result] = claude.check([long])
+
+    assert sorted(criterion_indexes(body) for body in claude.bodies) == [
+        list(chunk) for chunk in chunks
+    ]
+    assert [v.criterion_index for v in result.verdicts] == list(range(criteria))
+    assert [v.rationale for v in result.verdicts] == [
+        f"Rationale for criterion {i}." for i in range(criteria)
+    ]
+    assert result.criteria == split_criteria(long.eligibility_text)
+    assert result.usage == Usage(input_tokens=sum(10**k for k in range(len(chunks))))
+
+
+def test_retries_only_the_chunk_that_comes_back_incomplete() -> None:
+    long = long_trial(1, 80)
+    claude = FakeClaude(
+        {
+            (long.nct_id, 0): [chunk_reply(0, 40, usage=Usage(input_tokens=1))],
+            (long.nct_id, 40): [
+                chunk_reply(40, 50, usage=Usage(input_tokens=10)),
+                chunk_reply(
+                    40, 80, model="claude-sonnet-5-5", usage=Usage(input_tokens=100)
+                ),
+            ],
+        }
+    )
+
+    [result] = claude.check([long])
+
+    calls = sorted((criterion_indexes(b)[0], b["model"]) for b in claude.bodies)
+    assert calls == [
+        (0, "claude-haiku-5-5"),
+        (40, "claude-haiku-5-5"),
+        (40, "claude-sonnet-5-5"),
+    ]
+    assert [v.criterion_index for v in result.verdicts] == list(range(80))
+    assert all(
+        v.rationale == f"Rationale for criterion {v.criterion_index}."
+        for v in result.verdicts
+    )
+    assert result.usage == Usage(input_tokens=111)
+
+
+def test_sends_every_other_chunk_only_once_the_first_call_has_started() -> None:
+    long, short = long_trial(1, 95), trial(2)
+    usage = Usage(input_tokens=1)
+    claude = FakeClaude(
+        {
+            (long.nct_id, 0): [chunk_reply(0, 40, usage=usage)],
+            (long.nct_id, 40): [chunk_reply(40, 80, usage=usage)],
+            (long.nct_id, 80): [chunk_reply(80, 95, usage=usage)],
+            short.nct_id: [sse("end_turn", ALL_UNKNOWN)],
+        }
+    )
+
+    async def scenario() -> list[TrialCheck]:
+        claude.hold_first = asyncio.Event()
+        running = asyncio.create_task(check_trials(NOTE, [long, short], claude.client))
+        await asyncio.sleep(0.2)
+        held = [(nct_id_of(b), criterion_indexes(b)[0]) for b in claude.bodies]
+        claude.hold_first.set()
+        results = await running
+        assert held == [(long.nct_id, 0)]
+        return results
+
+    results = asyncio.run(scenario())
+
+    assert len(claude.bodies) == 4
+    note_blocks = [body["messages"][0]["content"][0] for body in claude.bodies]
+    assert all(block == note_blocks[0] for block in note_blocks)
+    assert note_blocks[0]["cache_control"] == {"type": "ephemeral"}
+    assert [r.trial for r in results] == [long, short]
+    assert [len(r.verdicts) for r in results] == [95, 3]
 
 
 LIVE_NOTE = (
