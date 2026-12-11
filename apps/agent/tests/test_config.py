@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
 
-from trialmatch_agent.config import Settings
+from trialmatch_agent.config import ScoreWeights, Settings
 
 ENV = {
     "ANTHROPIC_API_KEY": "sk-ant-test-secret",
@@ -59,3 +59,15 @@ def test_qdrant_api_key_is_optional(env: pytest.MonkeyPatch, value: str | None) 
     unset_or_set(env, "QDRANT_API_KEY", value)
 
     assert load().qdrant_api_key is None
+
+
+def test_score_weights_default_and_can_be_overridden_as_json(
+    env: pytest.MonkeyPatch,
+) -> None:
+    assert load().score_weights == ScoreWeights()
+
+    env.setenv("SCORE_WEIGHTS", '{"unknown_penalty": 0.02}')
+
+    assert load().score_weights == ScoreWeights(
+        disqualified_penalty=10.0, unknown_penalty=0.02
+    )
