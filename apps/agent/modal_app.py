@@ -38,7 +38,7 @@ WEIGHTS_DIR = Path("/model-weights")
 app = modal.App(APP_NAME, image=image)
 
 
-@app.function()
+@app.function(secrets=[modal.Secret.from_name("trialmatch-agent")])
 @modal.asgi_app()
 def api() -> FastAPI:
     from trialmatch_agent.api import app as fastapi_app
