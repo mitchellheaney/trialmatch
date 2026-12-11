@@ -152,7 +152,7 @@ async def _check_trial(
 
     messages = _messages(sentences, trial, criteria)
     response = await _stream(client, MODEL, messages, trial.nct_id, on_started)
-    usage = _usage(response)
+    usage = Usage.from_api(response.usage)
     reply = None if response.stop_reason == "refusal" else _reply(trial, response)
     # Haiku now and then ends a reply early with most criteria missing, which
     # would read as a trial the patient meets nothing of.
@@ -160,7 +160,7 @@ async def _check_trial(
         response = await _stream(
             client, RETRY_MODEL, messages, trial.nct_id, on_started
         )
-        usage += _usage(response)
+        usage += Usage.from_api(response.usage)
         reply = _reply(trial, response)
     verdicts = _align_verdicts(trial.nct_id, criteria, sentences, reply)
     return TrialCheck(trial=trial, criteria=criteria, verdicts=verdicts, usage=usage)
@@ -241,7 +241,7 @@ async def _stream(
         async for _ in stream:
             on_started()
         response = await stream.get_final_message()
-    usage = _usage(response)
+    usage = Usage.from_api(response.usage)
     logger.info(
         json.dumps(
             {
@@ -255,15 +255,6 @@ async def _stream(
         )
     )
     return response
-
-
-def _usage(response: Message) -> Usage:
-    return Usage(
-        input_tokens=response.usage.input_tokens,
-        output_tokens=response.usage.output_tokens,
-        cache_read_input_tokens=response.usage.cache_read_input_tokens or 0,
-        cache_creation_input_tokens=response.usage.cache_creation_input_tokens or 0,
-    )
 
 
 def _align_verdicts(
