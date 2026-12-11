@@ -12,7 +12,7 @@ import pytest
 from anthropic import AsyncAnthropic
 
 from trialmatch_agent.config import get_settings
-from trialmatch_agent.criteria import split_criteria
+from trialmatch_agent.criteria_splitter import split_criteria
 from trialmatch_agent.eligibility_criteria import (
     TrialCheck,
     TrialCheckError,

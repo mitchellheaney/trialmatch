@@ -1,6 +1,6 @@
 import pytest
 
-from trialmatch_agent.criteria import split_criteria
+from trialmatch_agent.criteria_splitter import split_criteria
 from trialmatch_agent.models import Criterion, CriterionType
 
 INC = CriterionType.INCLUSION

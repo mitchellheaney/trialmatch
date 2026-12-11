@@ -12,7 +12,7 @@ from anthropic import AsyncAnthropic, transform_schema
 from anthropic.types import Message, MessageParam
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from trialmatch_agent.criteria import split_criteria
+from trialmatch_agent.criteria_splitter import split_criteria
 from trialmatch_agent.models import (
     Criterion,
     CriterionVerdict,
