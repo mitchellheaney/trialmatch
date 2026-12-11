@@ -29,10 +29,14 @@ Clinical Trials, Synthea). It is never real patient data.
 
 Fill the profile from the note alone. Never invent a fact the note does not state.
 
-- age_years: the patient's age in years when the note was written. Convert \
-months or days to a fraction of a year. Null if the note gives no age.
+- stated_age: the patient's age exactly as the note writes it, split into \
+years, months, weeks and days, with 0 for each unit the note does not use. A \
+58-year-old is years 58. "2 years 3 months" is years 2 and months 3. "10 days \
+old" is days 10. Copy the numbers; never convert between units. Null if the \
+note gives no age.
 - sex: FEMALE or MALE when the note states it or makes it clear (for example \
-with pronouns). Null otherwise.
+with she or he). OTHER when the note states a sex that is neither (for \
+example intersex). Null otherwise; they/them alone does not imply OTHER.
 - conditions: the patient's current diagnoses and suspected diagnoses, in \
 standard clinical terms, most important first.
 - key_findings: other facts eligibility criteria often test, as short \

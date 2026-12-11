@@ -22,7 +22,7 @@ NOTE = (
 )
 
 PROFILE = {
-    "age_years": 58,
+    "stated_age": {"years": 58, "months": 0, "weeks": 0, "days": 0},
     "sex": "FEMALE",
     "conditions": ["HER2-positive invasive ductal carcinoma", "type 2 diabetes"],
     "key_findings": ["breast mass 3 cm", "HbA1c 7.9%", "metformin", "never smoker"],
@@ -159,7 +159,7 @@ def test_live_parse_of_a_synthetic_note() -> None:
     profile = asyncio.run(parse_note(NOTE, AsyncAnthropic(api_key=api_key)))
 
     print(profile.model_dump_json(indent=2))
-    assert profile.age_years == 58
+    assert profile.age_months == 696
     assert profile.sex is PatientSex.FEMALE
     assert any("breast" in condition.lower() for condition in profile.conditions)
     assert all(len(query.split()) <= 15 for query in profile.search_queries)

@@ -5,8 +5,10 @@ import pytest
 from pydantic import ValidationError
 
 from trialmatch_agent.models import (
+    Age,
     CriterionVerdict,
     PatientProfile,
+    PatientSex,
     Trial,
     TrialSex,
     Verdict,
@@ -121,9 +123,13 @@ def test_unknown_verdict_needs_no_evidence() -> None:
     assert verdict.evidence_sentence_ids == []
 
 
+def stated(years: int = 0, months: int = 0, weeks: int = 0, days: int = 0) -> Any:
+    return {"years": years, "months": months, "weeks": weeks, "days": days}
+
+
 def make_profile(**overrides: Any) -> PatientProfile:
     fields: dict[str, Any] = {
-        "age_years": 54.0,
+        "stated_age": stated(years=54),
         "sex": "FEMALE",
         "conditions": ["Type 2 diabetes"],
         "key_findings": ["HbA1c 8.2%"],
@@ -152,3 +158,47 @@ def test_patient_sex_cannot_be_all() -> None:
 
 def test_patient_sex_may_be_unknown() -> None:
     assert make_profile(sex=None).sex is None
+
+
+def test_patient_sex_may_be_other() -> None:
+    assert make_profile(sex="OTHER").sex is PatientSex.OTHER
+
+
+@pytest.mark.parametrize(
+    ("stated_age", "months", "age", "years"),
+    [
+        (stated(years=58), 696, Age(58, 0), 58.0),
+        (stated(years=2, months=3), 27, Age(2, 3), 2.25),
+        (stated(months=18), 18, Age(1, 6), 1.5),
+        (stated(weeks=6), 1, Age(0, 1), 1 / 12),
+        (stated(days=10), 0, Age(0, 0), 0.0),
+        (stated(), 0, Age(0, 0), 0.0),
+    ],
+    ids=["years", "years-and-months", "months", "weeks", "days", "newborn"],
+)
+def test_profile_converts_the_stated_age(
+    stated_age: Any, months: int, age: Age, years: float
+) -> None:
+    profile = make_profile(stated_age=stated_age)
+
+    assert profile.age_months == months
+    assert profile.age == age
+    assert profile.age_years == pytest.approx(years)
+
+
+def test_profile_age_is_none_when_the_note_gives_none() -> None:
+    profile = make_profile(stated_age=None)
+
+    assert profile.age_months is None
+    assert profile.age is None
+    assert profile.age_years is None
+
+
+@pytest.mark.parametrize(
+    "stated_age",
+    [stated(years=-1), stated(years=150, months=1), stated() | {"years": 58.5}],
+    ids=["negative", "over-150-years", "fractional"],
+)
+def test_profile_rejects_an_impossible_age(stated_age: Any) -> None:
+    with pytest.raises(ValidationError):
+        make_profile(stated_age=stated_age)
