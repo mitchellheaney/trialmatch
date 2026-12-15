@@ -37,6 +37,14 @@ describe("updateSession", () => {
     );
   });
 
+  it("sends a signed-out user from /match to /login with ?next=", async () => {
+    signIn(false);
+    const res = await updateSession(request("/match"));
+    expect(res.headers.get("location")).toBe(
+      "http://app.test/login?next=%2Fmatch",
+    );
+  });
+
   it("lets a signed-out user open /login", async () => {
     signIn(false);
     const res = await updateSession(request("/login"));
@@ -70,9 +78,12 @@ describe("updateSession", () => {
     expect(res.headers.get("location")).toBe("http://app.test/match");
   });
 
-  it("lets a signed-in user open /account", async () => {
-    signIn(true);
-    const res = await updateSession(request("/account"));
-    expect(res.headers.get("location")).toBeNull();
-  });
+  it.each(["/account", "/match"])(
+    "lets a signed-in user open %s",
+    async (path) => {
+      signIn(true);
+      const res = await updateSession(request(path));
+      expect(res.headers.get("location")).toBeNull();
+    },
+  );
 });

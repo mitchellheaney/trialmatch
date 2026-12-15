@@ -5,7 +5,7 @@ import { env } from "~/env";
 import { safeNext } from "~/lib/safeNext";
 
 /** Paths that need a signed-in user. Pages still re-check the session. */
-const PROTECTED_PREFIXES = ["/account"];
+const PROTECTED_PREFIXES = ["/account", "/match"];
 
 /** Paths only for signed-out users; signed-in users are sent on. */
 const GUEST_ONLY_PATHS = ["/login", "/signup"];

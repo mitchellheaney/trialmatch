@@ -123,7 +123,7 @@ export function Checklist({
                     </svg>
                     {criterion.code}
                   </span>
-                  <span className="px-2 py-3 font-medium text-pretty">
+                  <span className="px-2 py-3 font-medium text-pretty wrap-break-word">
                     {criterion.text}
                     <span className="sr-only">
                       . Verdict: {verdictLabel[criterion.verdict]}.
@@ -146,7 +146,7 @@ export function Checklist({
                   ))}
                   <span
                     data-evidence
-                    className="col-span-4 col-start-2 px-2 pb-3 lg:col-span-1 lg:col-start-auto lg:border-l lg:border-rule lg:px-3 lg:py-3"
+                    className="col-span-4 col-start-2 px-2 pb-3 wrap-break-word lg:col-span-1 lg:col-start-auto lg:border-l lg:border-rule lg:px-3 lg:py-3"
                   >
                     <span className="block text-ink-muted">
                       {criterion.evidence}
