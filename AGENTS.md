@@ -7,8 +7,8 @@ LLM agents, evals, caching, observability and async infrastructure.
 
 ## Repository layout
 
-Monorepo. `apps/web`, an `apps/agent` skeleton and the first migrations exist;
-the rest is planned.
+Monorepo. `apps/web`, `apps/agent` and the first migrations exist; the rest is
+planned.
 
 | Path                  | What                                                          | Status  |
 | --------------------- | ------------------------------------------------------------- | ------- |
@@ -19,10 +19,11 @@ the rest is planned.
 
 How it fits together: the browser talks to `apps/web`, mostly through tRPC
 procedures that check the Supabase session and query Postgres with Kysely. They
-call `apps/agent` over HTTP (`AGENT_URL`). The agent
-runs the long matching pipeline on Modal (including GPU embedder and reranker
-functions in the same Modal app), writes progress to Supabase, and the browser
-follows along over Supabase Realtime.
+call `apps/agent` over HTTP (`AGENT_URL`, with `AGENT_TOKEN` as the bearer
+token). The agent runs the long matching pipeline on Modal (including GPU
+embedder and reranker functions in the same Modal app). Today `match.run`
+waits for the whole answer, up to 110 seconds. Writing progress to Supabase, so
+the browser can follow along over Supabase Realtime, is planned.
 
 ### Landing page and app: two route groups, two root layouts
 
@@ -135,16 +136,17 @@ src/
   proxy.ts               session refresh + redirects for protected pages
   app/(landing)/         marketing landing page at `/` (own root layout)
   app/(app)/             app routes (own root layout with banner + header)
-  app/_components/       app components (ui/, auth/, account/)
+  app/_components/       app components (ui/, auth/, account/, match/)
   server/
     api/trpc.ts          context (db, user) and publicProcedure / protectedProcedure
     api/root.ts          registers routers from api/routers/
     db/index.ts          Kysely client; db/types.ts is generated (pnpm db:types)
     auth.ts              getCurrentUser / requireUser
     rateLimit.ts         checkRateLimit (calls private.check_rate_limit)
+    agent.ts             runMatch (POST /match on apps/agent, parsed with zod)
     supabase/            server-side Supabase clients (auth only)
   trpc/                  react.tsx (useTRPC, provider), server.tsx (trpc, prefetch, HydrateClient)
-  lib/                   client-safe helpers (cn, safeNext, supabase/client)
+  lib/                   client-safe helpers (cn, safeNext, screening, supabase/client)
   styles/                tokens.css (shared theme), globals.css (app), landing.css, fonts.ts
 ```
 

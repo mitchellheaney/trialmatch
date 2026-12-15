@@ -49,10 +49,10 @@ NIST's expert-graded TREC Clinical Trials 2021/2022 benchmarks, not asserted.
 
 ## Capabilities and Constraints
 
-- Built: sign-up and sign-in (Google, email and password), account page.
-- Not built yet: the matching pipeline, results UI, alerts. The landing page
-  may depict them as product demonstrations with synthetic data, labelled as
-  examples.
+- Built: sign-up and sign-in (Google, email and password), account page, the
+  matching pipeline and its results at `/match`.
+- Not built yet: live progress, alerts. The landing page may depict features as
+  product demonstrations with synthetic data, labelled as examples.
 - Terminology: verdicts are exactly "met", "not met", "unknown". For an
   exclusion criterion, "not met" is good for the patient; copy must make that
   legible (e.g. "doesn't exclude").

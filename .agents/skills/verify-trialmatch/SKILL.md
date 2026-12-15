@@ -1,6 +1,6 @@
 ---
 name: verify-trialmatch
-description: Launch the TrialMatch web app (apps/web, Next.js + local Supabase) and drive it in headless Chromium like a user, capturing screenshots, ARIA snapshots, traces and DB readbacks as proof. Use to confirm a web change works in the real app (landing page, sign-up with email confirmation, log in/out, account name edit, redirect guards, the /match form), not just in unit tests.
+description: Launch the TrialMatch web app (apps/web, Next.js + local Supabase) and drive it in headless Chromium like a user, capturing screenshots, ARIA snapshots, traces and DB readbacks as proof. Use to confirm a web change works in the real app (landing page, sign-up with email confirmation, log in/out, account name edit, redirect guards, a /match run), not just in unit tests.
 ---
 
 # Verify TrialMatch
@@ -23,7 +23,7 @@ The feature map in [`features/README.md`](features/README.md) lists every user-f
 
 ## Surface
 
-The primary surface is the browser UI served by `apps/web`. Two route groups: the static landing page at `/`, and the app (`/login`, `/signup`, `/account`, `/match`, `/auth/confirm`, `/auth/callback`, `/auth/error`). `apps/agent` (FastAPI, `GET /health` on :8000) is not wired to the web app yet, so there is nothing user-facing to drive there. Google sign-in needs real OAuth credentials and is out of scope.
+The primary surface is the browser UI served by `apps/web`. Two route groups: the static landing page at `/`, and the app (`/login`, `/signup`, `/account`, `/match`, `/auth/confirm`, `/auth/callback`, `/auth/error`). `/match` calls `apps/agent` through the web server, at the `AGENT_URL` in `apps/web/.env.local` (a local uvicorn on :8000 or the deployed Modal app). Drive the agent only through `/match`. **Each `match` run makes one paid agent call**, and `drive all` includes it, so run `match` only when the change touches matching. Google sign-in needs real OAuth credentials and is out of scope.
 
 ## Launch
 
@@ -33,6 +33,8 @@ The user launches. Before driving, ask them to have these running if `doctor` sa
 2. `pnpm dev` from the repo root: the web app on `http://localhost:3000`, hot-reloading, so it always serves the current code.
 
 Ready means `$T doctor` prints `DOCTOR OK`, which includes `/login` returning the page titled `Log in · TrialMatch`. `tm drive` refuses to run without Supabase and the app.
+
+The `match` journey also needs the agent that `AGENT_URL` points to. `doctor` does not check it. If a run fails with "The matching service is unavailable", ask the user to check `AGENT_URL`, `AGENT_TOKEN` and that the agent is up.
 
 If `doctor` reports pending migrations, ask the user to apply them. Never run `pnpm db:reset`: the local database is the user's, and reset wipes it. If `apps/web/.env.local` is missing, ask the user; never write keys yourself.
 

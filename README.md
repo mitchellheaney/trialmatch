@@ -9,11 +9,17 @@ against NIST's graded TREC Clinical Trials labels.
 
 ## Status
 
-Phase 0: skeleton. The web app (`apps/web`, T3-style: Next.js, tRPC, Kysely,
-Tailwind) has sign-up and log-in (Google or email and password, through
-Supabase Auth) and an account page. The
-agent service (`apps/agent`) has a `/health` route. The pipeline and evals are
-still to come.
+The first version works from note to ranked trials. A signed-in user pastes a
+note at `/match` and gets about 10 recruiting trials, best fit first. Each
+criterion is marked met, not met or unknown, with the quoted evidence.
+
+- `apps/web` (T3-style: Next.js, tRPC, Kysely, Tailwind) has the landing page,
+  sign-up and log-in (Google or email and password, through Supabase Auth), an
+  account page and the matcher.
+- `apps/agent` (FastAPI on Modal) runs the matching pipeline behind
+  `POST /match`.
+
+The evals are still to come.
 
 ## Run locally
 
@@ -40,9 +46,13 @@ Web app:
 
 ```bash
 pnpm install
-cp apps/web/.env.example apps/web/.env.local   # fill in from `supabase status`
+cp apps/web/.env.example apps/web/.env.local   # then fill it in
 pnpm dev                # http://localhost:3000
 ```
+
+The Supabase values come from `supabase status`. `AGENT_URL` and `AGENT_TOKEN`
+point at the agent: use `http://localhost:8000` with the service below running,
+or the deployed Modal URL. The token must equal the agent's own `AGENT_TOKEN`.
 
 The landing page is at `/` and the matcher at `/match`.
 
@@ -65,6 +75,8 @@ Production and Preview (the build fails if any is missing, see
 
 - `DATABASE_URL`: Supabase dashboard → Connect → Transaction pooler (port 6543)
 - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `AGENT_URL`: the URL of the deployed agent service
+- `AGENT_TOKEN`: the `AGENT_TOKEN` value in the `trialmatch-agent` Modal Secret
 
 Database migrations go to the hosted Supabase project with
 `supabase link --project-ref <ref>` (once) and `supabase db push --remote`, run before
@@ -73,5 +85,5 @@ settings (providers, redirect URLs, email templates, SMTP) live in the Supabase
 dashboard; `supabase/config.jsonc` only configures the local stack.
 
 The agent service deploys to Modal: `cd apps/agent && uv run modal deploy
-modal_app.py` (run `uv run modal setup` once to log in). Set the deployed URL as
-`AGENT_URL` in Vercel.
+modal_app.py` (run `uv run modal setup` once to log in). It prints the URL to use
+as `AGENT_URL` in Vercel.

@@ -1,11 +1,14 @@
-# Matcher form
+# Matcher
 
-The `/match` screen takes a pasted patient note. The matching pipeline is not connected yet, so the form shows the note field, a disabled "Find matching trials" button and a status saying matching is not connected.
+A signed-in user pastes a patient note at `/match` and gets about 10 recruiting trials, best fit first. Each trial shows its verdict, study link and score, and every criterion as met, not met or unknown with the evidence from the note.
 
 ## Sub-features
 
 - `match-render` heading "Find trials for a patient", the note field and the "What happens next" steps.
-- `match-disabled` "Find matching trials" stays disabled after a note is typed; the status reads "Matching is not connected yet".
+- `match-pending` while a run is going, the button reads "Finding trials…" and is disabled, the note is read-only, and a status says it usually takes about a minute.
+- `match-results` the heading "N trials ranked" takes focus. Each trial has a `clinicaltrials.gov/study/NCT…` link, a verdict badge (Meets, Excluded or Unknown), a score and its checklist. Only the first checklist starts open.
+- `match-keeps-note` the note is still in the box after a run, and can be edited and run again.
+- `match-errors` a blank or over-long note, a used-up hourly limit, a timeout and an unavailable agent each show a message in an alert.
 - `match-disclaimers` the banner and the in-form disclaimer are both present.
 
 ## How to get to it (user POV)
@@ -13,19 +16,25 @@ The `/match` screen takes a pasted patient note. The matching pipeline is not co
 - "Find trials" in the app header when signed in.
 - A known user's default landing after log in.
 - The landing CTA after signing up (via `?next=/match`, for known users).
+- Signed-out users are sent to log in first.
 
 ## Driving it with tm
 
 Preconditions:
 
 - Baseline. The journey seeds and logs in a known user.
+- The agent at `AGENT_URL` is up, and the `match` rate-limit migration is applied.
+- **Each run makes one paid agent call.** Run it once per change, not in a loop.
 
 - **Render.** Run `$T drive match`. URL is `/match` and the level-1 heading reads "Find trials for a patient"; the banner is visible.
-- **Note.** It fills the textbox labelled "Source document · patient note" with a synthetic note.
-- **Disabled.** The button "Find matching trials" is disabled and `#match-status` reads "Matching is not connected yet". `main` contains "Demonstration product, not medical advice."
-- **Proof.** `match/01-*.png` and its ARIA snapshot.
+- **Submit.** It fills the textbox labelled "Source document · patient note" with a synthetic note and chooses "Find matching trials". The button is disabled, the note is read-only and the status says "about a minute".
+- **Results.** It waits up to 120 seconds for the heading "N trials ranked", which has focus. Every trial has an NCT link and a verdict badge. The first checklist is open and has a verdict for each criterion.
+- **Proof.** `match/01..03-*.png`, their ARIA snapshots, and the trial list and rate-limit row in `steps.md`.
 
 ## Gotchas
 
-- When the pipeline is wired up, this file and `journey_match` must change: the disabled assertion will (correctly) start failing.
+- Which trials come back, and their verdicts, change with the nightly trial sync and the model. Assert the shape, never a specific trial.
+- A blank note (whitespace) reaches the server's validation. The browser's `required` check blocks an empty one. Neither calls the agent or uses up a run.
+- The limit is 10 runs an hour per user, in fixed clock hours. Each journey seeds a new user, so it never reaches the limit.
+- `match-errors` is not in the journey. The blank-note case is free to prove in a `tm py` script; the others are covered by `apps/web/src/server/api/routers/match.test.ts`.
 - Only synthetic or TREC notes. Never paste anything resembling a real patient record.

@@ -35,4 +35,4 @@ Each feature file starts with an H1 and one paragraph on the user-visible behavi
 - [Log in and out](./login.md): password log-in, wrong-password error, log out from the header.
 - [Account name](./account.md): view and edit the display name, with server validation.
 - [Redirect guards](./guards.md): protected and guest-only pages, and safe `?next=` handling.
-- [Matcher form](./match.md): the /match intake form (pipeline not connected yet).
+- [Matcher](./match.md): paste a note at /match and get ranked trials with a verdict per criterion. Each run makes one paid agent call.
