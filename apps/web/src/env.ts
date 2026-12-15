@@ -12,6 +12,10 @@ export const env = createEnv({
     // Postgres for Kysely. Locally the Supabase stack; on Vercel the Supabase
     // transaction pooler (port 6543).
     DATABASE_URL: z.url(),
+    // The matching agent (apps/agent): its base URL, and the shared secret it
+    // checks on every call.
+    AGENT_URL: z.url(),
+    AGENT_TOKEN: z.string().min(1),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -28,6 +32,8 @@ export const env = createEnv({
   // Next.js only inlines NEXT_PUBLIC_ variables that are referenced in full.
   runtimeEnv: {
     DATABASE_URL: process.env.DATABASE_URL,
+    AGENT_URL: process.env.AGENT_URL,
+    AGENT_TOKEN: process.env.AGENT_TOKEN,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
