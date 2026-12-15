@@ -26,8 +26,11 @@ logger = logging.getLogger(__name__)
 MODEL = "claude-haiku-5-5"
 # Haiku 5.5 has no server-side fallback, so a refusal is retried here.
 RETRY_MODEL = "claude-sonnet-5-5"
+# A call's duration grows with its criteria and a match waits for its slowest
+# call, so a long trial is split into parallel calls of at most this many.
+CRITERIA_PER_CALL = 40
 # Thinking counts against max_tokens. Low-effort thinking plus about 100
-# tokens per verdict fits trials with well over 50 criteria.
+# tokens per verdict fits a chunk of CRITERIA_PER_CALL with room to spare.
 _MAX_TOKENS = 16_384
 _TIMEOUT_SECONDS = 120.0
 
@@ -57,7 +60,11 @@ laboratory values or organ function the note does not report are unknown.
 
 A criterion with several parts is met only when the note shows every part, \
 and not_met when the note contradicts any part. A criterion that offers \
-alternatives ("A or B") is met when the note shows any one of them.
+alternatives ("A or B") is met when the note shows any one of them. A \
+criterion that applies only to a group the note shows the patient is not in \
+asks nothing of this patient, so it is met for an inclusion and not_met for an \
+exclusion. Example: "Male patients must use a condom" is met for a woman; cite \
+the sentence that shows she is a woman.
 
 Evidence:
 - For met and not_met, set evidence_sentence_ids to the numbers of the \
@@ -107,63 +114,89 @@ _EvidenceProblem = Literal["missing_evidence", "bad_sentence_id", "quote_not_fou
 async def check_trials(
     note: str, trials: Sequence[Trial], client: AsyncAnthropic
 ) -> list[TrialCheck]:
-    """Check every trial's criteria against note, one Claude call per trial."""
-    if not trials:
-        return []
+    """Check every trial's criteria against note, CRITERIA_PER_CALL per call."""
     sentences = _split_sentences(note)
+    chunks_by_trial = [
+        _chunks(split_criteria(trial.eligibility_text)) for trial in trials
+    ]
+    calls = [
+        (trial, number, chunk)
+        for trial, chunks in zip(trials, chunks_by_trial, strict=True)
+        for number, chunk in enumerate(chunks, start=1)
+    ]
     first_started = asyncio.Event()
 
-    async def check_first() -> TrialCheck:
-        try:
-            return await _check_trial(
-                sentences, trials[0], client, on_started=first_started.set
-            )
-        finally:
-            first_started.set()
-
-    async def check_after_first(trial: Trial) -> TrialCheck:
+    async def check(
+        trial: Trial, number: int, chunk: list[Criterion], *, first: bool
+    ) -> tuple[list[CriterionVerdict], Usage]:
+        if first:
+            try:
+                return await _check_chunk(
+                    sentences, trial, number, chunk, client, first_started.set
+                )
+            finally:
+                first_started.set()
         # Parallel requests cannot read each other's cache, and an entry is
         # readable once its response starts streaming, so the rest wait for
         # the first call to start and then read the note it cached.
         await first_started.wait()
-        return await _check_trial(sentences, trial, client, on_started=lambda: None)
+        return await _check_chunk(sentences, trial, number, chunk, client, lambda: None)
 
     try:
         async with asyncio.TaskGroup() as group:
-            tasks = [group.create_task(check_first())] + [
-                group.create_task(check_after_first(trial)) for trial in trials[1:]
+            tasks = [
+                group.create_task(check(*call, first=i == 0))
+                for i, call in enumerate(calls)
             ]
     except ExceptionGroup as failed:
         # Callers branch on TrialCheckError, not on a group holding it.
         raise failed.exceptions[0] from failed
-    return [task.result() for task in tasks]
+
+    # calls lists each trial's chunks in order, so the results regroup in turn.
+    results = iter(task.result() for task in tasks)
+    checks = []
+    for trial, chunks in zip(trials, chunks_by_trial, strict=True):
+        verdicts: list[CriterionVerdict] = []
+        usage = Usage()
+        for _ in chunks:
+            chunk_verdicts, chunk_usage = next(results)
+            verdicts += chunk_verdicts
+            usage += chunk_usage
+        criteria = [criterion for chunk in chunks for criterion in chunk]
+        checks.append(
+            TrialCheck(trial=trial, criteria=criteria, verdicts=verdicts, usage=usage)
+        )
+    return checks
 
 
-async def _check_trial(
+def _chunks(criteria: list[Criterion]) -> list[list[Criterion]]:
+    return [
+        criteria[start : start + CRITERIA_PER_CALL]
+        for start in range(0, len(criteria), CRITERIA_PER_CALL)
+    ]
+
+
+async def _check_chunk(
     sentences: Sequence[str],
     trial: Trial,
+    number: int,
+    chunk: list[Criterion],
     client: AsyncAnthropic,
-    *,
     on_started: Callable[[], None],
-) -> TrialCheck:
-    criteria = split_criteria(trial.eligibility_text)
-    if not criteria:
-        return TrialCheck(trial=trial, criteria=[], verdicts=[], usage=Usage())
-
-    messages = _messages(sentences, trial, criteria)
-    response = await _stream(client, MODEL, messages, trial.nct_id, on_started)
-    usage = _usage(response)
+) -> tuple[list[CriterionVerdict], Usage]:
+    messages = _messages(sentences, trial, chunk)
+    response = await _stream(client, MODEL, messages, trial.nct_id, number, on_started)
+    usage = Usage.from_api(response.usage)
     reply = None if response.stop_reason == "refusal" else _reply(trial, response)
     # Haiku now and then ends a reply early with most criteria missing, which
     # would read as a trial the patient meets nothing of.
-    if reply is None or not _covers(reply, criteria):
+    if reply is None or not _covers(reply, chunk):
         response = await _stream(
-            client, RETRY_MODEL, messages, trial.nct_id, on_started
+            client, RETRY_MODEL, messages, trial.nct_id, number, on_started
         )
-        usage += _usage(response)
+        usage += Usage.from_api(response.usage)
         reply = _reply(trial, response)
-    verdicts = _align_verdicts(trial.nct_id, criteria, sentences, reply)
-    return TrialCheck(trial=trial, criteria=criteria, verdicts=verdicts, usage=usage)
+    return _align_verdicts(trial.nct_id, number, chunk, sentences, reply), usage
 
 
 def _reply(trial: Trial, response: Message) -> _WireReply:
@@ -223,6 +256,7 @@ async def _stream(
     model: str,
     messages: list[MessageParam],
     nct_id: str,
+    chunk: int,
     on_started: Callable[[], None],
 ) -> Message:
     started = time.perf_counter()
@@ -241,12 +275,13 @@ async def _stream(
         async for _ in stream:
             on_started()
         response = await stream.get_final_message()
-    usage = _usage(response)
+    usage = Usage.from_api(response.usage)
     logger.info(
         json.dumps(
             {
                 "step": "check_trial",
                 "nct_id": nct_id,
+                "chunk": chunk,
                 "model": response.model,
                 "stop_reason": response.stop_reason,
                 "duration_ms": round((time.perf_counter() - started) * 1000),
@@ -257,17 +292,9 @@ async def _stream(
     return response
 
 
-def _usage(response: Message) -> Usage:
-    return Usage(
-        input_tokens=response.usage.input_tokens,
-        output_tokens=response.usage.output_tokens,
-        cache_read_input_tokens=response.usage.cache_read_input_tokens or 0,
-        cache_creation_input_tokens=response.usage.cache_creation_input_tokens or 0,
-    )
-
-
 def _align_verdicts(
     nct_id: str,
+    chunk: int,
     criteria: Sequence[Criterion],
     sentences: Sequence[str],
     reply: _WireReply,
@@ -282,6 +309,7 @@ def _align_verdicts(
                 {
                     "step": "check_coverage",
                     "nct_id": nct_id,
+                    "chunk": chunk,
                     "criteria": len(criteria),
                     "skipped": skipped,
                 }

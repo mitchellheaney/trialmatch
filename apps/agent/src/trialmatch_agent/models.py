@@ -8,6 +8,8 @@ from enum import StrEnum
 from functools import cached_property
 from typing import Annotated, NamedTuple, Self
 
+from anthropic.types import Usage as MessageUsage
+from anthropic.types.beta import BetaUsage
 from pydantic import (
     BaseModel,
     ConfigDict,
@@ -198,6 +200,16 @@ class Usage(BaseModel):
     output_tokens: int = Field(default=0, ge=0)
     cache_read_input_tokens: int = Field(default=0, ge=0)
     cache_creation_input_tokens: int = Field(default=0, ge=0)
+
+    @classmethod
+    def from_api(cls, usage: MessageUsage | BetaUsage) -> Self:
+        """The usage the Messages API reported for one response."""
+        return cls(
+            input_tokens=usage.input_tokens,
+            output_tokens=usage.output_tokens,
+            cache_read_input_tokens=usage.cache_read_input_tokens or 0,
+            cache_creation_input_tokens=usage.cache_creation_input_tokens or 0,
+        )
 
     def __add__(self, other: "Usage") -> "Usage":
         """Both usages summed field by field."""

@@ -25,6 +25,32 @@ Or run it on Modal with a hot-reloading dev URL (needs `uv run modal setup` once
 uv run modal serve modal_app.py
 ```
 
+## Match
+
+`POST /match` runs the whole pipeline on one patient note: parse it into a
+profile (Claude), retrieve candidate trials (hybrid search in Qdrant), rerank
+them (MedCPT on the Modal `Encoders` class), judge each criterion of the top
+ten (Claude) and score them. It returns the trials best first, with each
+criterion's verdict, plus the run's `run_id`, `timings_ms` per step and summed
+token `usage`. Synthetic or TREC notes only.
+
+Every call needs `AGENT_TOKEN` as a bearer token (401 otherwise). A run that
+takes longer than `MATCH_TIMEOUT_SECONDS` (default 90) returns 504, an empty
+or oversized note 422, and a reply Claude could not finish 502. Note text is
+never logged.
+
+```bash
+curl -X POST http://localhost:8000/match \
+  -H "Authorization: Bearer $AGENT_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"note": "A 58-year-old woman has HER2-positive metastatic breast cancer."}'
+```
+
+A trial scores the share of its inclusion criteria the note shows are met,
+minus 10 if any exclusion is met or any inclusion is not met, minus 0.01 per
+unknown verdict. Override the weights with `SCORE_WEIGHTS` as JSON, for
+example `SCORE_WEIGHTS='{"unknown_penalty": 0.02}'`.
+
 ## Qdrant collection
 
 Vectors from different models never share a collection. The embedding spec

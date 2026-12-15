@@ -2,7 +2,6 @@ import datetime
 from collections.abc import Sequence
 from typing import Any
 
-import modal
 import pytest
 from qdrant_client import QdrantClient
 from qdrant_client import models as qm
@@ -10,6 +9,7 @@ from qdrant_client import models as qm
 from trialmatch_agent.config import get_settings
 from trialmatch_agent.encoders.bm25 import pinned_bm25
 from trialmatch_agent.encoders.embedding_spec import CURRENT_SPEC
+from trialmatch_agent.encoders.remote import RemoteEncoders
 from trialmatch_agent.models import (
     PatientProfile,
     PatientSex,
@@ -202,20 +202,6 @@ def test_fuses_a_dense_and_a_bm25_search_for_every_query(
     )
 
 
-class DeployedEncoders:
-    """The deployed Modal GPU class, as a DenseEncoder."""
-
-    def __init__(self) -> None:
-        self._encoders = modal.Cls.from_name("trialmatch-agent", "Encoders")()
-
-    def embed_trials(self, texts: Sequence[Any]) -> list[list[float]]:
-        raise AssertionError("retrieval never embeds trials")
-
-    def embed_queries(self, queries: Sequence[str]) -> list[list[float]]:
-        vectors: list[list[float]] = self._encoders.embed_queries.remote(list(queries))
-        return vectors
-
-
 @pytest.mark.live
 def test_live_retrieve_for_a_trec_style_patient() -> None:
     patient = PatientProfile(
@@ -231,9 +217,7 @@ def test_live_retrieve_for_a_trec_style_patient() -> None:
     )
     qdrant = make_qdrant_client(get_settings())
     try:
-        found = retrieve(
-            qdrant, patient, dense=DeployedEncoders(), sparse=pinned_bm25()
-        )
+        found = retrieve(qdrant, patient, dense=RemoteEncoders(), sparse=pinned_bm25())
     finally:
         qdrant.close()
 

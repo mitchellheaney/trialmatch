@@ -7,11 +7,12 @@ import pytest
 from anthropic import AsyncAnthropic
 
 from trialmatch_agent.config import get_settings
-from trialmatch_agent.models import PatientProfile, PatientSex
+from trialmatch_agent.models import PatientProfile, PatientSex, Usage
 from trialmatch_agent.note import (
     MAX_NOTE_CHARS,
     InvalidNoteError,
     NoteParseError,
+    ParsedNote,
     parse_note,
 )
 
@@ -34,7 +35,9 @@ PROFILE = {
 }
 
 
-def reply(stop_reason: str, text: str | None) -> dict[str, Any]:
+def reply(
+    stop_reason: str, text: str | None, usage: dict[str, Any] | None = None
+) -> dict[str, Any]:
     content: list[dict[str, Any]] = [
         {"type": "thinking", "thinking": "Reading the note.", "signature": "sig"}
     ]
@@ -48,7 +51,7 @@ def reply(stop_reason: str, text: str | None) -> dict[str, Any]:
         "content": content,
         "stop_reason": stop_reason,
         "stop_sequence": None,
-        "usage": {"input_tokens": 420, "output_tokens": 180},
+        "usage": usage or {"input_tokens": 420, "output_tokens": 180},
     }
 
 
@@ -70,17 +73,44 @@ class FakeClaude:
         self.requests.append(request)
         return httpx2.Response(200, json=self.replies.pop(0))
 
-    def parse(self, note: str) -> PatientProfile:
+    def parse(self, note: str) -> ParsedNote:
         return asyncio.run(parse_note(note, self.client))
 
 
 def test_returns_the_profile_claude_extracted() -> None:
     claude = FakeClaude(reply("end_turn", json.dumps(PROFILE)))
 
-    profile = claude.parse(NOTE)
+    parsed = claude.parse(NOTE)
 
-    assert profile == PatientProfile.model_validate(PROFILE)
-    assert profile.sex is PatientSex.FEMALE
+    assert parsed.profile == PatientProfile.model_validate(PROFILE)
+    assert parsed.profile.sex is PatientSex.FEMALE
+
+
+@pytest.mark.parametrize(
+    ("reported", "expected"),
+    [
+        (
+            {"input_tokens": 420, "output_tokens": 180},
+            Usage(input_tokens=420, output_tokens=180),
+        ),
+        (
+            {
+                "input_tokens": 420,
+                "output_tokens": 180,
+                "cache_read_input_tokens": None,
+                "cache_creation_input_tokens": 64,
+            },
+            Usage(input_tokens=420, output_tokens=180, cache_creation_input_tokens=64),
+        ),
+    ],
+    ids=["no-cache-fields", "null-and-set-cache-fields"],
+)
+def test_returns_the_tokens_the_call_used(
+    reported: dict[str, Any], expected: Usage
+) -> None:
+    claude = FakeClaude(reply("end_turn", json.dumps(PROFILE), usage=reported))
+
+    assert claude.parse(NOTE).usage == expected
 
 
 def test_asks_for_the_profile_schema_with_fallbacks_and_explicit_effort() -> None:
@@ -156,9 +186,10 @@ def test_raises_when_the_profile_breaks_a_bound_the_schema_drops() -> None:
 def test_live_parse_of_a_synthetic_note() -> None:
     api_key = get_settings().anthropic_api_key.get_secret_value()
 
-    profile = asyncio.run(parse_note(NOTE, AsyncAnthropic(api_key=api_key)))
+    parsed = asyncio.run(parse_note(NOTE, AsyncAnthropic(api_key=api_key)))
+    profile = parsed.profile
 
-    print(profile.model_dump_json(indent=2))
+    print(parsed.model_dump_json(indent=2))
     assert profile.age_months == 696
     assert profile.sex is PatientSex.FEMALE
     assert any("breast" in condition.lower() for condition in profile.conditions)

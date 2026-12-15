@@ -6,12 +6,12 @@ Encoders smoke test (GPU): uv run modal run modal_app.py::smoke_test_encoders
 Index sync now (also runs daily once deployed): uv run modal run modal_app.py::sync
 """
 
-from collections.abc import Sequence
 from pathlib import Path
 
 import modal
 from fastapi import FastAPI
 
+from trialmatch_agent.encoders.remote import APP_NAME, RemoteEncoders
 from trialmatch_agent.encoders.smoke_check import check_encoders
 from trialmatch_agent.encoders.trial_text import TrialText
 
@@ -35,10 +35,10 @@ weights_volume = modal.Volume.from_name(
 )
 WEIGHTS_DIR = Path("/model-weights")
 
-app = modal.App("trialmatch-agent", image=image)
+app = modal.App(APP_NAME, image=image)
 
 
-@app.function()
+@app.function(secrets=[modal.Secret.from_name("trialmatch-agent")])
 @modal.asgi_app()
 def api() -> FastAPI:
     from trialmatch_agent.api import app as fastapi_app
@@ -76,25 +76,6 @@ class Encoders:
         return self.medcpt.rerank(query, documents)
 
 
-class RemoteEncoders:
-    """The Encoders class called over Modal, as a DenseEncoder and a Reranker."""
-
-    def __init__(self) -> None:
-        self._encoders = Encoders()
-
-    def embed_trials(self, texts: Sequence[TrialText]) -> list[list[float]]:
-        """One article vector per trial, computed on the GPU class."""
-        return self._encoders.embed_trials.remote(list(texts))
-
-    def embed_queries(self, queries: Sequence[str]) -> list[list[float]]:
-        """One query vector per query, computed on the GPU class."""
-        return self._encoders.embed_queries.remote(list(queries))
-
-    def rerank(self, query: str, documents: Sequence[str]) -> list[float]:
-        """One cross-encoder score per document, computed on the GPU class."""
-        return self._encoders.rerank.remote(query, list(documents))
-
-
 # The first run backfills every recruiting trial, so allow it hours; one
 # container at a time means a slow run is never overlapped by the next one.
 @app.function(
@@ -107,11 +88,11 @@ def sync() -> None:
     """Sync the trials index with CT.gov, embedding on the Encoders GPU class."""
     from trialmatch_agent.sync import main
 
-    main(RemoteEncoders())
+    main(RemoteEncoders(Encoders()))
 
 
 @app.local_entrypoint()
 def smoke_test_encoders() -> None:
     """Run the encoder check against a Modal GPU and print the scores."""
-    encoders = RemoteEncoders()
+    encoders = RemoteEncoders(Encoders())
     print(check_encoders(encoders, encoders).model_dump_json(indent=2))

@@ -5,9 +5,9 @@ import logging
 import time
 
 from anthropic import AsyncAnthropic, transform_schema
-from pydantic import ValidationError
+from pydantic import BaseModel, ConfigDict, ValidationError
 
-from trialmatch_agent.models import PatientProfile
+from trialmatch_agent.models import PatientProfile, Usage
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +49,15 @@ each under 15 words. Lead with the main condition, then vary the angle \
 Plain clinical terms, no boolean operators."""
 
 
+class ParsedNote(BaseModel):
+    """The profile extracted from a note and the tokens the call used."""
+
+    model_config = ConfigDict(frozen=True)
+
+    profile: PatientProfile
+    usage: Usage
+
+
 class InvalidNoteError(ValueError):
     """The note is empty or longer than MAX_NOTE_CHARS; Claude was not called."""
 
@@ -61,7 +70,7 @@ class NoteParseError(RuntimeError):
         self.stop_reason = stop_reason
 
 
-async def parse_note(note: str, client: AsyncAnthropic) -> PatientProfile:
+async def parse_note(note: str, client: AsyncAnthropic) -> ParsedNote:
     """Extract a PatientProfile from a synthetic or benchmark patient note."""
     note = note.strip()
     if not note:
@@ -93,6 +102,7 @@ async def parse_note(note: str, client: AsyncAnthropic) -> PatientProfile:
         betas=["server-side-fallback-2026-07-01"],
         timeout=_TIMEOUT_SECONDS,
     )
+    usage = Usage.from_api(response.usage)
     logger.info(
         json.dumps(
             {
@@ -100,8 +110,7 @@ async def parse_note(note: str, client: AsyncAnthropic) -> PatientProfile:
                 "model": response.model,
                 "stop_reason": response.stop_reason,
                 "duration_ms": round((time.perf_counter() - started) * 1000),
-                "input_tokens": response.usage.input_tokens,
-                "output_tokens": response.usage.output_tokens,
+                **usage.model_dump(),
             }
         )
     )
@@ -114,10 +123,11 @@ async def parse_note(note: str, client: AsyncAnthropic) -> PatientProfile:
         )
     text = "".join(block.text for block in response.content if block.type == "text")
     try:
-        return PatientProfile.model_validate_json(text)
+        profile = PatientProfile.model_validate_json(text)
     except ValidationError as error:
         # The schema sent to Claude cannot carry every constraint (the SDK
         # moves bounds such as 3 to 5 search queries into a description).
         raise NoteParseError(
             "Claude's profile does not match PatientProfile", response.stop_reason
         ) from error
+    return ParsedNote(profile=profile, usage=usage)
