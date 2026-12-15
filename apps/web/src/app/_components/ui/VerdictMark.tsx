@@ -1,7 +1,5 @@
 import { cn } from "~/lib/cn";
-
-/** A criterion verdict: met, not met, or unknown (no evidence). */
-export type Verdict = "met" | "not-met" | "unknown";
+import type { Verdict } from "~/lib/screening";
 
 /** One ballpoint stroke per path; `pathLength={1}` lets CSS draw it in. */
 const PATHS: Record<Verdict, string[]> = {
