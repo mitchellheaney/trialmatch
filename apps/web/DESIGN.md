@@ -273,7 +273,7 @@ The sheet's header block: wordmark ("Trial" in ink, "Match" in pen, Archivo extr
 
 ### Checklist and Verdict Marks
 The signature component, shared by the landing page and the match results: numbered inclusion (I1), exclusion (E1) and unlabelled (C1) rows under a Field Tint column-head row.
-- Each row has three verdict columns holding a 20px Form White box ruled in Strong Rule; the mark lands in exactly one box, overflowing its top edge like a real pen tick.
+- Each row has three verdict columns holding a 20px Form White box ruled in Strong Rule; the mark lands in exactly one box. A tick overflows its top edge like a real pen tick; a cross or ring sits centred in the box.
 - **Marks by shape:** tick (met), two-stroke cross (not met), open ring (unknown), drawn as pen strokes at 2.4px with round caps. Static marks in column heads are ink-muted and do not draw.
 - Beneath or beside each row: the quoted evidence (ink-muted) and an uppercase outcome line coloured by patient outcome.
 - On the landing page a result row closes the list: "Result" label and the result in Archivo bold pen, with a "Run check again" replay control.

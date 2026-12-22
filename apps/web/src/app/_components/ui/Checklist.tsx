@@ -137,7 +137,14 @@ export function Checklist({
                     >
                       <span className="relative flex size-5 items-center justify-center border border-rule-strong bg-paper">
                         {criterion.verdict === column ? (
-                          <span className="absolute -top-1 left-0.5">
+                          // A tick overshoots the box like a pen stroke; a cross or ring sits centred.
+                          <span
+                            className={
+                              column === "met"
+                                ? "absolute -top-1 left-0.5"
+                                : "flex"
+                            }
+                          >
                             <VerdictMark verdict={column} />
                           </span>
                         ) : null}
