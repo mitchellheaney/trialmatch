@@ -78,9 +78,12 @@ Production and Preview (the build fails if any is missing, see
 - `AGENT_URL`: the URL of the deployed agent service
 - `AGENT_TOKEN`: the `AGENT_TOKEN` value in the `trialmatch-agent` Modal Secret
 
-Database migrations go to the hosted Supabase project with
-`supabase link --project-ref <ref>` (once) and `supabase db push --remote`, run before
-deploying code that needs the new schema. Hosted auth
+Database migrations go to the hosted Supabase project automatically: on every
+push to `main` that changes `supabase/migrations`,
+`.github/workflows/deploy-db.yml` runs `supabase db push`. It needs three
+GitHub Actions secrets: `SUPABASE_ACCESS_TOKEN` (a personal access token),
+`SUPABASE_DB_PASSWORD` (the database password) and `SUPABASE_PROJECT_ID` (the
+project ref). To push by hand, run `supabase db push --remote`. Hosted auth
 settings (providers, redirect URLs, email templates, SMTP) live in the Supabase
 dashboard; `supabase/config.jsonc` only configures the local stack.
 

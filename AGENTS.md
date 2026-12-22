@@ -79,9 +79,14 @@ commit a `requirements.txt`. Run these from `apps/agent`:
 ### CI
 
 `.github/workflows/ci.yml` runs on every push to `main` and on pull
-requests: one job for the web app (lint, format, typecheck, Vitest) and one
-for the agent (ruff, ruff format, mypy, pytest). Vercel still runs the
+requests: one job for the web app (lint, format, typecheck, Vitest), one for
+the database (applies every migration to a fresh Postgres, then pgTAP) and
+one for the agent (ruff, ruff format, mypy, pytest). Vercel still runs the
 production build.
+
+Deploys run on pushes to `main`: `deploy-agent.yml` deploys the agent to
+Modal when `apps/agent` changes, and `deploy-db.yml` pushes new migrations to
+the hosted Supabase project when `supabase/migrations` changes.
 
 ### Database: SQL migrations (Supabase CLI) + Kysely
 
@@ -100,9 +105,11 @@ triggers, pgvector and pg_cron, and the Python agent shares it.
 4. `pnpm db:test` runs the pgTAP tests. Add tests for new policies.
 5. `pnpm db:types` regenerates `apps/web/src/server/db/types.ts`
    (kysely-codegen, camelCase). Commit it with the migration.
-6. Deploy: `supabase db push --remote` to the linked hosted project, **before** deploying
-   web code that depends on it. Migrations must be additive or backwards
-   compatible with the code currently live.
+6. Deploy: merging to `main` runs `.github/workflows/deploy-db.yml`, which
+   pushes new migrations to the hosted project. Vercel deploys the same push
+   in parallel, so migrations must be additive or backwards compatible with
+   the code currently live. If new web code cannot run without the new
+   schema, merge the migration in its own PR first.
 
 Rules:
 
