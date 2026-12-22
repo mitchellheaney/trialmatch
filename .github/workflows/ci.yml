@@ -38,6 +38,21 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+  database:
+    name: Database (migrations, pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.4.0
+      # Starts Postgres alone and applies every migration from scratch, so a
+      # PR whose migration does not apply cleanly fails before it can merge.
+      - name: Apply migrations
+        run: supabase db start
+      - name: pgTAP
+        run: supabase test db
+
   agent:
     name: Agent (Python)
     runs-on: ubuntu-latest
