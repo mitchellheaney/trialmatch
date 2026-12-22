@@ -178,7 +178,7 @@ A cool, low-chroma paper-and-ink palette with exactly one saturated voice (the p
 
 ### Tertiary (verdict outcomes)
 - **Chart Green** (`met`): outcome text when a row is good for the patient (an inclusion met, or an exclusion not met).
-- **Exclusion Red** (`notmet`): outcome text when an exclusion is met and the patient is excluded.
+- **Exclusion Red** (`notmet`): outcome text when a criterion rules the patient out (an exclusion met, or an inclusion not met).
 - **Amber Unknown** (`unknown`): outcome text for Unknown, the Unknown ring illustration, and the `unknown` FieldChip tone ("Request").
 
 ### Neutral
@@ -195,7 +195,7 @@ A cool, low-chroma paper-and-ink palette with exactly one saturated voice (the p
 
 **The Shape Before Colour Rule.** A verdict is read from its mark's shape and the column it lands in (Met, Not met, Unknown). Verdict hues tint only the short outcome line under the evidence; the marks themselves are always pen.
 
-**The Exclusion Inversion Rule.** Colour follows the patient's outcome, not the verdict word: an exclusion that is "not met" is green, an exclusion that is "met" is red.
+**The Exclusion Inversion Rule.** Colour follows the patient's outcome, not the verdict word: an exclusion that is "not met" is green, an exclusion that is "met" is red. An inclusion reads the straight way: "met" is green, "not met" is red. A criterion the trial does not label as either is always amber. The rule lives in `src/lib/screening.ts`.
 
 ## Typography
 
@@ -225,7 +225,7 @@ Row codes (I1, E1, F1) and verdict outcome lines use Archivo semibold/bold conde
 
 The page is one sheet, centred, max 1240px, on the desk with 20px/24px desk margin from sm and 32px/40px from lg; on phones the sheet runs edge to edge with no border. Inside, structure is a ruled grid, not whitespace: the hero and both checklists split a 12-column grid 8/4 at lg (checklist left, source note right; the note stacks above the checklist below lg). Horizontal gutters are 16px, 24px from sm. Cells take 12px vertical padding. Parts are separated by 64px, 96px from sm, and each opens with a full-width Part header row.
 
-The checklist row grid is fixed: a code column (2.5rem, 3rem at lg), the criterion, three verdict columns (2.5rem, 3.75rem at lg), and at lg an evidence column; below lg the evidence wraps under the criterion. Below sm the verdict column heads become the marks themselves.
+The checklist row grid is fixed: a code column (2.5rem, 3rem at lg), the criterion, three verdict columns (2.5rem, 4.5rem at lg), and at lg an evidence column; below lg the evidence wraps under the criterion. Below lg the verdict column heads are the marks themselves, because "Unknown" does not fit a 2.5rem column.
 
 Breakpoints are Tailwind's defaults: sm 40rem, md 48rem, lg 64rem, xl 80rem. Smooth scroll with 1.5rem scroll padding for the in-page navigation.
 
@@ -272,12 +272,18 @@ A form part's header row: the part letter (A to F) in its own Navy Print cell (3
 The sheet's header block: wordmark ("Trial" in ink, "Match" in pen, Archivo extrabold `wdth` 85), a "Form TM-01 / Eligibility pre-screen" field cell, then navigation cells divided by rules. Nav items are 0.875rem medium; hover fills the cell with Field Tint and turns the text pen. Below lg only the wordmark, "Sign in" (from sm) and the outline Stamp remain.
 
 ### Checklist and Verdict Marks
-The signature component: numbered inclusion and exclusion rows under a Field Tint column-head row.
-- Each row has three verdict columns holding a 20px Form White box ruled in Strong Rule; the mark lands in exactly one box, overflowing its top edge like a real pen tick.
+The signature component, shared by the landing page and the match results: numbered inclusion (I1), exclusion (E1) and unlabelled (C1) rows under a Field Tint column-head row.
+- Each row has three verdict columns holding a 20px Form White box ruled in Strong Rule; the mark lands in exactly one box. A tick overflows its top edge like a real pen tick; a cross or ring sits centred in the box.
 - **Marks by shape:** tick (met), two-stroke cross (not met), open ring (unknown), drawn as pen strokes at 2.4px with round caps. Static marks in column heads are ink-muted and do not draw.
 - Beneath or beside each row: the quoted evidence (ink-muted) and an uppercase outcome line coloured by patient outcome.
-- A result row closes the list: "Result" label and the result in Archivo bold pen, with a "Run check again" replay control.
+- On the landing page a result row closes the list: "Result" label and the result in Archivo bold pen, with a "Run check again" replay control.
 - Screen readers get the verdict as text inside the criterion; the marks are `aria-hidden`.
+
+### Match Results
+The ranked trials under the `/match` form, opened by a Part header that takes focus when a run arrives.
+- Each trial is a ruled row, not a card: the rank in pen in its own cell, the title, then the VerdictBadge and FieldChips for the study link and score.
+- Its checklist sits in a native `<details>` whose summary counts the criteria in favour, ruling out and open. Only the top trial starts open.
+- The checklist is static here: nothing in the app draws in.
 
 ### Source Note
 The synthetic patient note on ruled lines (a 1.75rem repeating Dropout Rule), captioned "Source document" and "Example · synthetic patient". Phrases the checker quotes carry a Highlighter Yellow stroke sitting low (60%) on the line, in step with their row.

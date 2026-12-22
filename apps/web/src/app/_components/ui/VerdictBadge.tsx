@@ -1,15 +1,13 @@
 import type { ComponentProps } from "react";
 
-import {
-  type Verdict as Mark,
-  VerdictMark,
-} from "~/app/_components/ui/VerdictMark";
+import { VerdictMark } from "~/app/_components/ui/VerdictMark";
 import { cn } from "~/lib/cn";
+import type { TrialVerdict, Verdict } from "~/lib/screening";
 
-/** The checker's overall verdict for one trial. */
-export type Verdict = "eligible" | "excluded" | "unknown";
-
-const styles: Record<Verdict, { box: string; mark: Mark; label: string }> = {
+const styles: Record<
+  TrialVerdict,
+  { box: string; mark: Verdict; label: string }
+> = {
   eligible: {
     box: "border-met bg-met-soft text-met",
     mark: "met",
@@ -28,7 +26,7 @@ const styles: Record<Verdict, { box: string; mark: Mark; label: string }> = {
 };
 
 export type VerdictBadgeProps = Omit<ComponentProps<"span">, "children"> & {
-  verdict: Verdict;
+  verdict: TrialVerdict;
 };
 
 /** A verdict stamped with its mark: tick, cross or ring, then the word. */

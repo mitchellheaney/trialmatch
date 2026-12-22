@@ -9,7 +9,7 @@ import {
   ViewTransition,
 } from "react";
 
-import { Checklist } from "~/app/(landing)/_components/Checklist";
+import { Checklist } from "~/app/_components/ui/Checklist";
 import { SourceNote } from "~/app/(landing)/_components/SourceNote";
 import type { CaseFile } from "~/app/(landing)/_content/cases";
 import { cn } from "~/lib/cn";
@@ -106,7 +106,7 @@ export function CaseFiles({ cases }: { cases: CaseFile[] }) {
               className="run"
               style={{ "--start": "250ms", "--step": "650ms" } as CSSProperties}
             >
-              <Checklist caseFile={active} />
+              <Checklist rows={active.criteria} result={active.result} />
             </div>
           </div>
           <div

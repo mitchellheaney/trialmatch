@@ -5,7 +5,7 @@ import { type Kysely, sql } from "kysely";
 import type { DB } from "~/server/db/types";
 
 /** Actions with a limit defined in private.check_rate_limit (SQL). */
-export type RateLimitAction = "update_profile";
+export type RateLimitAction = "update_profile" | "match";
 
 /**
  * Record one use of `action` by `userId`. Returns false once the user's limit

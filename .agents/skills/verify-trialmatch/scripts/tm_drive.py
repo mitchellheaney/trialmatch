@@ -28,6 +28,11 @@ SERVICE_ROLE_KEY = os.environ["TM_SERVICE_ROLE_KEY"]
 MAILPIT = "http://127.0.0.1:54324"
 SUPABASE = "http://127.0.0.1:54321"
 PASSWORD = "verify-pass-123"
+SYNTHETIC_NOTE = (
+    "A 58-year-old woman has HER2-positive metastatic breast cancer with liver metastases. "
+    "She progressed after trastuzumab, pertuzumab and docetaxel. ECOG performance status 1. "
+    "LVEF 60%. No brain metastases. Creatinine 0.8 mg/dL. She is postmenopausal."
+)
 DISCLAIMER_BANNER = "Portfolio demo only. Not medical advice."
 
 
@@ -232,6 +237,9 @@ def journey_account(run: Run) -> None:
 def journey_guards(run: Run) -> None:
     p = run.page
     email = run.seed_known_user("Verify Guards")
+    p.goto(BASE_URL + "/match")
+    expect(p).to_have_url(f"{BASE_URL}/login?next=%2Fmatch")
+    run.step("signed out /match redirects to log in")
     p.goto(BASE_URL + "/account")
     expect(p).to_have_url(f"{BASE_URL}/login?next=%2Faccount")
     run.step("signed out /account redirects to log in")
@@ -254,19 +262,54 @@ def journey_guards(run: Run) -> None:
 
 
 def journey_match(run: Run) -> None:
+    """Makes one paid agent call."""
     p = run.page
     email = run.seed_known_user("Verify Match")
     run.log_in(email)
     expect(p).to_have_url(f"{BASE_URL}/match")
     expect(p.get_by_role("heading", level=1)).to_have_text("Find trials for a patient")
     run.expect_banner()
-    note = p.get_by_label("Source document · patient note")
-    note.fill("58-year-old woman, stage IIIB non-small cell lung cancer, EGFR and ALK negative.")
-    button = p.get_by_role("button", name="Find matching trials")
-    expect(button).to_be_disabled()
-    expect(run.main.locator("#match-status")).to_contain_text("Matching is not connected yet")
     expect(run.main).to_contain_text("Demonstration product, not medical advice.")
-    run.step("matcher form with note, submit disabled")
+    note = run.main.get_by_label("Source document · patient note")
+    note.fill(SYNTHETIC_NOTE)
+    run.step("matcher form with note")
+
+    run.main.get_by_role("button", name="Find matching trials").click()
+    expect(run.main.get_by_role("button", name="Finding trials…")).to_be_disabled()
+    expect(note).not_to_be_editable()
+    expect(run.main.get_by_role("status")).to_contain_text("about a minute")
+    run.step("match running")
+
+    heading = run.main.get_by_role("heading", level=2)
+    expect(heading.or_(run.main.get_by_role("alert"))).to_be_visible(timeout=120_000)
+    expect(heading).to_have_text(re.compile(r"^\d+ trials? ranked$"))
+    expect(heading).to_be_focused()
+    expect(note).to_have_value(SYNTHETIC_NOTE)
+    run.expect_banner()
+
+    results = run.main.get_by_role("region", name=re.compile(r"trials? ranked$"))
+    trials = results.locator("li").filter(has=p.get_by_role("heading", level=3))
+    assert trials.count() == int(heading.inner_text().split()[0]), trials.count()
+    found = []
+    for trial in trials.all():
+        link = trial.get_by_role("link", name=re.compile(r"^NCT\d{8}"))
+        href = link.get_attribute("href") or ""
+        assert re.fullmatch(r"https://clinicaltrials\.gov/study/NCT\d{8}", href), href
+        badge = trial.get_by_text(re.compile(r"^(Meets|Excluded|Unknown)$")).first
+        expect(badge).to_be_visible()
+        found.append(f"{href} | {badge.inner_text()} | {trial.get_by_role('heading', level=3).inner_text()}")
+    run.note("ranked trials", "\n".join(found))
+
+    # A trial without criteria has no checklist, so look at the first that has one.
+    checklist = results.locator("details").first
+    if checklist.get_attribute("open") is None:
+        checklist.locator("summary").click()
+    verdicts = checklist.get_by_text(re.compile(r"Verdict: (Met|Not met|Unknown)\."))
+    assert verdicts.count() == checklist.locator("ol > li").count() > 0, verdicts.count()
+    run.step("ranked trials with verdicts")
+    row = run.sql(f"select r.action, r.count from private.rate_limits r join auth.users u on u.id = r.user_id where u.email = '{email}'")
+    assert row == "match | 1", row
+    run.note("private.rate_limits", row)
 
 
 JOURNEYS: dict[str, Callable[[Run], None]] = {

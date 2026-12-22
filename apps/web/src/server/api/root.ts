@@ -1,8 +1,10 @@
+import { matchRouter } from "~/server/api/routers/match";
 import { profileRouter } from "~/server/api/routers/profile";
 import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 /** The app's API. Register every router in `~/server/api/routers` here. */
 export const appRouter = createTRPCRouter({
+  match: matchRouter,
   profile: profileRouter,
 });
 

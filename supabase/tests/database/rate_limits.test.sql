@@ -1,5 +1,5 @@
 begin;
-select plan(6);
+select plan(9);
 
 insert into auth.users (id, email)
 values
@@ -35,6 +35,24 @@ select is(
   private.check_rate_limit('00000000-0000-0000-0000-00000000000a', 'update_profile'),
   false,
   'the 11th profile update in a window is refused'
+);
+select is(
+  (select bool_and(private.check_rate_limit('00000000-0000-0000-0000-00000000000a', 'match'))
+   from generate_series(1, 10)),
+  true,
+  'the first 10 match runs in a window are allowed, after profile updates are used up'
+);
+select is(
+  private.check_rate_limit('00000000-0000-0000-0000-00000000000a', 'match'),
+  false,
+  'the 11th match run in a window is refused'
+);
+select is(
+  (select window_start = date_trunc('hour', now())
+   from private.rate_limits
+   where user_id = '00000000-0000-0000-0000-00000000000a' and action = 'match'),
+  true,
+  'match runs are counted per hour'
 );
 select throws_ok(
   $$select private.check_rate_limit('00000000-0000-0000-0000-00000000000a', 'anything_else')$$,

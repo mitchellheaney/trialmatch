@@ -4,19 +4,7 @@
  * trial is claimed to have these exact criteria.
  */
 
-export type Verdict = "met" | "not-met" | "unknown";
-
-export type Criterion = {
-  /** I1, I2 for inclusion; E1, E2 for exclusion. */
-  code: string;
-  kind: "inclusion" | "exclusion";
-  text: string;
-  verdict: Verdict;
-  /** The quoted line of the note behind the verdict, or what is missing. */
-  evidence: string;
-  /** Plain-language outcome, e.g. "Doesn't exclude" or "Request brain MRI". */
-  outcome: string;
-};
+import type { ChecklistRow } from "~/app/_components/ui/Checklist";
 
 /** Plain text, or a phrase the checker quotes as evidence for criterion `row`. */
 export type NoteSegment = string | { mark: string; row: number };
@@ -29,14 +17,8 @@ export type CaseFile = {
   trial: string;
   /** The note, with the phrases the checker quotes marked. */
   note: NoteSegment[];
-  criteria: Criterion[];
+  criteria: ChecklistRow[];
   result: string;
-};
-
-export const verdictLabel: Record<Verdict, string> = {
-  met: "Met",
-  "not-met": "Not met",
-  unknown: "Unknown",
 };
 
 export const heroCase: CaseFile = {

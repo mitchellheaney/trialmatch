@@ -1,5 +1,5 @@
 import { CheckRun, ReplayButton } from "~/app/(landing)/_components/CheckRun";
-import { Checklist } from "~/app/(landing)/_components/Checklist";
+import { Checklist } from "~/app/_components/ui/Checklist";
 import { Disclaimer } from "~/app/_components/ui/Disclaimer";
 import { MarginNote } from "~/app/_components/ui/MarginNote";
 import { SourceNote } from "~/app/(landing)/_components/SourceNote";
@@ -95,7 +95,11 @@ export function HeroSheet() {
               <dd className="mt-0.5 font-medium">1 of 12 candidates</dd>
             </div>
           </dl>
-          <Checklist caseFile={heroCase} action={<ReplayButton />} />
+          <Checklist
+            rows={heroCase.criteria}
+            result={heroCase.result}
+            action={<ReplayButton />}
+          />
         </div>
         <div className="order-1 border-b border-rule lg:order-2 lg:col-span-4 lg:border-b-0">
           <SourceNote caseFile={heroCase} />

@@ -1,7 +1,5 @@
 import { cn } from "~/lib/cn";
-
-/** A criterion verdict: met, not met, or unknown (no evidence). */
-export type Verdict = "met" | "not-met" | "unknown";
+import type { Verdict } from "~/lib/screening";
 
 /** One ballpoint stroke per path; `pathLength={1}` lets CSS draw it in. */
 const PATHS: Record<Verdict, string[]> = {
@@ -11,7 +9,7 @@ const PATHS: Record<Verdict, string[]> = {
     "M18.8 5c-4.5 4.4-8.8 9-13.3 13.6",
   ],
   unknown: [
-    "M13.4 4.3c4.1.3 7 3.6 6.6 7.8-.4 4.1-3.9 7-7.9 6.7-4-.3-6.9-3.8-6.5-7.8.4-3.4 3-6.2 6.4-6.6",
+    "M12.6 4.8c4.1.3 7 3.6 6.6 7.8-.4 4.1-3.9 7-7.9 6.7-4-.3-6.9-3.8-6.5-7.8.4-3.4 3-6.2 6.4-6.6",
   ],
 };
 
