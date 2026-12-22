@@ -225,7 +225,7 @@ Row codes (I1, E1, F1) and verdict outcome lines use Archivo semibold/bold conde
 
 The page is one sheet, centred, max 1240px, on the desk with 20px/24px desk margin from sm and 32px/40px from lg; on phones the sheet runs edge to edge with no border. Inside, structure is a ruled grid, not whitespace: the hero and both checklists split a 12-column grid 8/4 at lg (checklist left, source note right; the note stacks above the checklist below lg). Horizontal gutters are 16px, 24px from sm. Cells take 12px vertical padding. Parts are separated by 64px, 96px from sm, and each opens with a full-width Part header row.
 
-The checklist row grid is fixed: a code column (2.5rem, 3rem at lg), the criterion, three verdict columns (2.5rem, 3.75rem at lg), and at lg an evidence column; below lg the evidence wraps under the criterion. Below sm the verdict column heads become the marks themselves.
+The checklist row grid is fixed: a code column (2.5rem, 3rem at lg), the criterion, three verdict columns (2.5rem, 4.5rem at lg), and at lg an evidence column; below lg the evidence wraps under the criterion. Below lg the verdict column heads are the marks themselves, because "Unknown" does not fit a 2.5rem column.
 
 Breakpoints are Tailwind's defaults: sm 40rem, md 48rem, lg 64rem, xl 80rem. Smooth scroll with 1.5rem scroll padding for the in-page navigation.
 

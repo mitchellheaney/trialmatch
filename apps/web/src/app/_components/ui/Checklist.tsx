@@ -43,7 +43,7 @@ const effectTone: Record<Effect, string> = {
 };
 
 const rowGrid =
-  "grid grid-cols-[2.5rem_minmax(0,1fr)_repeat(3,2.5rem)] lg:grid-cols-[3rem_minmax(0,1.15fr)_repeat(3,3.75rem)_minmax(0,1fr)]";
+  "grid grid-cols-[2.5rem_minmax(0,1fr)_repeat(3,2.5rem)] lg:grid-cols-[3rem_minmax(0,1.15fr)_repeat(3,4.5rem)_minmax(0,1fr)]";
 
 /**
  * The eligibility checklist: numbered criteria, one tick per row in the Met,
@@ -87,9 +87,9 @@ export function Checklist({
             <VerdictMark
               verdict={column}
               animate={false}
-              className="mx-auto size-3.5 text-ink-muted sm:hidden"
+              className="mx-auto size-3.5 text-ink-muted lg:hidden"
             />
-            <span className="hidden sm:inline">{verdictLabel[column]}</span>
+            <span className="hidden lg:inline">{verdictLabel[column]}</span>
           </span>
         ))}
         <span className="field-label hidden border-l border-rule px-3 py-2 lg:block">
