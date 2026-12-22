@@ -1,9 +1,17 @@
 """Modal entrypoint for the agent service.
 
-Dev:    uv run modal serve modal_app.py   (hot-reloading dev URL)
+Run every command from apps/agent, in the TrialMatch workspace's profile.
+
+Dev URL (hot reload):
+    MODAL_PROFILE=trialmatch uv run modal serve modal_app.py
 Deploy: CI on each push to main (.github/workflows/deploy-agent.yml)
-Encoders smoke test (GPU): uv run modal run modal_app.py::smoke_test_encoders
-Index sync now (also runs daily once deployed): uv run modal run modal_app.py::sync
+Encoders smoke test (GPU):
+    MODAL_PROFILE=trialmatch uv run modal run modal_app.py::smoke_test_encoders
+Index sync now (also runs daily once deployed):
+    MODAL_PROFILE=trialmatch uv run modal run modal_app.py::sync
+TREC eval index: build it (safe to rerun), then restore and check it:
+    MODAL_PROFILE=trialmatch uv run modal run modal_app.py::build_eval_index
+    MODAL_PROFILE=trialmatch uv run modal run modal_app.py::check_eval_index
 """
 
 from pathlib import Path
@@ -30,10 +38,38 @@ encoders_image = (
     .add_local_python_source("trialmatch_agent")
 )
 
+# Qdrant Cloud runs v1.20.3, so the eval index runs the same server version.
+_QDRANT_RELEASE = (
+    "https://github.com/qdrant/qdrant/releases/download/v1.20.3/"
+    "qdrant-x86_64-unknown-linux-musl.tar.gz"
+)
+_QDRANT_SHA256 = "3d0dc4b50492afa37fb4657a605211e86c8e4c9ba53f31161f72ed5c60fc24a2"
+QDRANT_BINARY = Path("/usr/local/bin/qdrant")
+
+# The binary layer comes before uv_sync so code changes never re-download it.
+eval_image = (
+    modal.Image.debian_slim(python_version="3.13")
+    .apt_install("curl")
+    .run_commands(
+        f"curl -fsSL -o /tmp/qdrant.tar.gz {_QDRANT_RELEASE}",
+        f"echo '{_QDRANT_SHA256}  /tmp/qdrant.tar.gz' | sha256sum -c -",
+        f"tar -xzf /tmp/qdrant.tar.gz -C {QDRANT_BINARY.parent} qdrant",
+        "rm /tmp/qdrant.tar.gz",
+    )
+    .uv_sync(extra_options="--no-dev")
+    .add_local_python_source("trialmatch_agent")
+)
+
 weights_volume = modal.Volume.from_name(
     "trialmatch-model-weights", create_if_missing=True
 )
 WEIGHTS_DIR = Path("/model-weights")
+
+# trec/ (topics, qrels), snapshot/ (CT.gov 2021 zips), qdrant/ (index snapshots).
+eval_index_volume = modal.Volume.from_name(
+    "trialmatch-eval-index", create_if_missing=True
+)
+EVAL_DIR = Path("/eval-index")
 
 app = modal.App(APP_NAME, image=image)
 
@@ -89,6 +125,47 @@ def sync() -> None:
     from trialmatch_agent.sync import main
 
     main(RemoteEncoders(Encoders()))
+
+
+# Downloads, BM25 and the local Qdrant run here; MedCPT runs on Encoders.
+@app.function(
+    image=eval_image,
+    volumes={str(EVAL_DIR): eval_index_volume},
+    cpu=4,
+    memory=8192,
+    timeout=2 * 60 * 60,
+    max_containers=1,
+)
+def build_eval_index() -> None:
+    """Build the TREC eval index and save it as a snapshot on the eval Volume."""
+    from trialmatch_agent.encoders.bm25 import pinned_bm25
+    from trialmatch_agent.eval_index import build_and_save, download_inputs
+
+    tracks, parts = download_inputs(EVAL_DIR)
+    eval_index_volume.commit()
+    build_and_save(
+        EVAL_DIR,
+        tracks,
+        parts,
+        binary=QDRANT_BINARY,
+        dense=RemoteEncoders(Encoders()),
+        sparse=pinned_bm25(),
+    )
+    eval_index_volume.commit()
+
+
+@app.function(
+    image=eval_image,
+    volumes={str(EVAL_DIR): eval_index_volume},
+    cpu=2,
+    memory=4096,
+    timeout=30 * 60,
+)
+def check_eval_index() -> None:
+    """Restore the eval index into a fresh Qdrant and log proof that it works."""
+    from trialmatch_agent.eval_index import check_eval_index as check
+
+    check(EVAL_DIR, binary=QDRANT_BINARY, dense=RemoteEncoders(Encoders()))
 
 
 @app.local_entrypoint()
