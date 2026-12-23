@@ -2,7 +2,7 @@ import pytest
 
 from trialmatch_agent.config import ScoreWeights
 from trialmatch_agent.models import Criterion, CriterionType, CriterionVerdict, Verdict
-from trialmatch_agent.score import score
+from trialmatch_agent.score import is_disqualified, score
 
 INC = CriterionType.INCLUSION
 EXC = CriterionType.EXCLUSION
@@ -91,3 +91,19 @@ def test_a_disqualified_trial_ranks_below_a_qualified_one_with_many_unknowns() -
     qualified = scored((INC, MET), *[(INC, UNKNOWN)] * 30, *[(EXC, UNKNOWN)] * 30)
 
     assert qualified > disqualified
+
+
+@pytest.mark.parametrize(
+    ("pairs", "expected"),
+    [
+        ([(INC, MET), (EXC, NOT_MET)], False),
+        ([(INC, UNKNOWN), (EXC, UNKNOWN), (UNTYPED, NOT_MET)], False),
+        ([(INC, MET), (EXC, MET)], True),
+        ([(INC, MET), (INC, NOT_MET)], True),
+    ],
+    ids=["qualifies", "only-unknowns", "met-exclusion", "failed-inclusion"],
+)
+def test_is_disqualified_by_a_met_exclusion_or_a_failed_inclusion(
+    pairs: list[tuple[CriterionType, Verdict]], expected: bool
+) -> None:
+    assert is_disqualified(*judged(*pairs)) is expected

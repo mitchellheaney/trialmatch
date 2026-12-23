@@ -10,12 +10,19 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 from anthropic import AsyncAnthropic
+from pydantic import BaseModel, ConfigDict
 from qdrant_client import QdrantClient
 
 from trialmatch_agent.config import ScoreWeights
 from trialmatch_agent.eligibility_criteria import check_trials
 from trialmatch_agent.encoders.protocols import DenseEncoder, Reranker, SparseEncoder
-from trialmatch_agent.models import MatchResponse, TrialMatch
+from trialmatch_agent.models import (
+    MatchResponse,
+    PatientProfile,
+    Trial,
+    TrialMatch,
+    Usage,
+)
 from trialmatch_agent.note import parse_note
 from trialmatch_agent.rerank import rerank
 from trialmatch_agent.retrieve import retrieve
@@ -36,8 +43,24 @@ class Pipeline:
     weights: ScoreWeights
 
 
-async def match(note: str, pipeline: Pipeline) -> MatchResponse:
-    """Trials the patient in note may qualify for, best score first."""
+class PipelineTrace(BaseModel):
+    """Every stage's output for one note, so evals can score each stage."""
+
+    model_config = ConfigDict(frozen=True)
+
+    profile: PatientProfile
+    # Best first, in RRF order.
+    retrieved: list[Trial]
+    # Best first, by the cross-encoder.
+    reranked: list[Trial]
+    # Best score first: the final ranking /match returns.
+    matches: list[TrialMatch]
+    usage: Usage
+    timings_ms: dict[str, float]
+
+
+async def run_pipeline(note: str, pipeline: Pipeline) -> PipelineTrace:
+    """Parse the note, then retrieve, rerank, check and score trials for it."""
     timings: dict[str, float] = {}
     with _timed(timings, "total"):
         with _timed(timings, "parse_note"):
@@ -69,18 +92,33 @@ async def match(note: str, pipeline: Pipeline) -> MatchResponse:
     ]
     # sorted stays stable with reverse=True, so ties keep their rerank order.
     matches.sort(key=lambda m: m.score, reverse=True)
-    usage = sum((check.usage for check in checks), parsed.usage)
+    return PipelineTrace(
+        profile=parsed.profile,
+        retrieved=candidates,
+        reranked=top,
+        matches=matches,
+        usage=sum((check.usage for check in checks), parsed.usage),
+        timings_ms=timings,
+    )
+
+
+async def match(note: str, pipeline: Pipeline) -> MatchResponse:
+    """Trials the patient in note may qualify for, best score first."""
+    trace = await run_pipeline(note, pipeline)
     response = MatchResponse(
-        run_id=uuid.uuid4(), trials=matches, timings_ms=timings, usage=usage
+        run_id=uuid.uuid4(),
+        trials=trace.matches,
+        timings_ms=trace.timings_ms,
+        usage=trace.usage,
     )
     logger.info(
         json.dumps(
             {
                 "step": "match",
                 "run_id": str(response.run_id),
-                "trials": len(matches),
-                "timings_ms": timings,
-                "usage": usage.model_dump(),
+                "trials": len(response.trials),
+                "timings_ms": response.timings_ms,
+                "usage": response.usage.model_dump(),
             }
         )
     )
