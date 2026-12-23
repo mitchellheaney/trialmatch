@@ -1,0 +1,74 @@
+name: TREC eval
+
+# Runs the TREC eval on Modal by hand, saves the run to Supabase and compares
+# it with the last run of the same config on main, in the job summary.
+#
+# Every run spends Claude and Modal credit. GitHub only lets people with write
+# access start a manual run, and forks never get this repository's secrets;
+# the job also checks for the repository owner, so a future collaborator
+# cannot start one either.
+on:
+  workflow_dispatch:
+    inputs:
+      year:
+        description: TREC year (2021 has 75 topics, 2022 has 50)
+        type: choice
+        options: ["2021", "2022"]
+        default: "2021"
+      topics:
+        description: How many topics, from the first (10 costs about $0.30 uncached)
+        type: number
+        default: 10
+      refresh:
+        description: Ignore cached Claude answers and pay for fresh ones
+        type: boolean
+        default: false
+
+# One eval at a time: concurrent runs would share Claude's rate limit and
+# the Modal Volume's answer cache.
+concurrency:
+  group: eval
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    name: Run, record and compare
+    if: github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    # 75 uncached topics should take about 20 minutes, projected from 10.
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: apps/agent
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      # Inputs go through env vars, never straight into the script.
+      - name: Run the eval on Modal
+        env:
+          YEAR: ${{ inputs.year }}
+          TOPICS: ${{ inputs.topics }}
+          REFRESH: ${{ inputs.refresh && '--refresh' || '--no-refresh' }}
+        run: uv run modal run modal_app.py::eval_trec --year "$YEAR" --topics "$TOPICS" "$REFRESH"
+      - name: Record and compare with main
+        env:
+          EVAL_DATABASE_URL: ${{ secrets.EVAL_DATABASE_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: >-
+          uv run python -m trialmatch_agent.evals.record .cache/evals/*.json
+          --ref "$GITHUB_REF_NAME" --run-url "$RUN_URL" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-run
+          path: apps/agent/.cache/evals/*.json
+          if-no-files-found: ignore
