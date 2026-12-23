@@ -135,6 +135,41 @@ so it is safe to rerun. The check restores the snapshot into a fresh Qdrant
 and logs the point count and the top 10 trials for 2021 topic 1 with their
 TREC grades.
 
+## TREC eval
+
+One command runs the first N TREC topics (by number) through the real
+pipeline (`run_pipeline`: parse, retrieve, rerank, check, score) against the
+restored eval index, then prints metrics, Claude cost and time:
+
+```bash
+MODAL_PROFILE=trialmatch uv run modal run modal_app.py::eval_trec --year 2021 --topics 10
+```
+
+Options: `--refresh` ignores cached Claude replies (and stores the new
+ones), `--concurrency` sets how many topics run at once (default 4). The
+full run, with every topic's rankings, is saved to
+`.cache/evals/<run_id>.json`. A topic that fails is listed as a failure;
+the others are still scored.
+
+Metrics follow the TREC Clinical Trials conventions (ranx, linear-gain
+nDCG with eligible 2, excluded 1; precision@10 and MRR count only eligible
+trials):
+
+- retrieval (50 RRF candidates): recall@50, nDCG@10, P@10
+- rerank (top 10) and final (score order): nDCG@10, P@10; final adds MRR
+- judged@10 and excluded@10: how much of the final top 10 TREC judged at
+  all, and graded excluded
+- checker: on final trials graded eligible or excluded, "not disqualified"
+  against eligible, as accuracy, precision, recall and F1
+
+Every Claude reply is cached on the eval Volume (`claude-cache/`), keyed by
+the request body, path and beta header, so a rerun with unchanged prompts,
+models, notes and trials costs no Claude tokens, while any change to them
+misses. Cost is reported at list price for all calls (`list`) and for cache
+misses only (`billed`); prices live in `evals/pricing.py`. ranx and its
+numeric stack are in the `eval` dependency group, which only the eval image
+and local dev install.
+
 ## Checks
 
 ```bash
