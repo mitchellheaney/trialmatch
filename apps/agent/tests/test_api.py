@@ -73,12 +73,10 @@ class FakeClaude:
         self.client = AsyncAnthropic(
             api_key="test-key",
             max_retries=0,
-            http_client=httpx2.AsyncClient(
-                transport=httpx2.MockTransport(self._handle)
-            ),
+            http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(self.handle)),
         )
 
-    async def _handle(self, request: httpx2.Request) -> httpx2.Response:
+    async def handle(self, request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         self.bodies.append(body)
         await asyncio.sleep(self.delay)
