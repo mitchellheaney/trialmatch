@@ -35,6 +35,7 @@ dev = [
     "uvicorn[standard]>=0.54.0",
 ]
 eval = [
+    "psycopg[binary]>=3.2",
     "ranx>=0.3.21",
 ]
 gpu = [
