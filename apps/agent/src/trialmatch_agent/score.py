@@ -21,17 +21,25 @@ def score(
         if inclusions
         else 0.0
     )
-    # A failed inclusion rules the patient out as surely as a met exclusion:
-    # a HER2-positive patient fails a trial that requires HER2-negative disease.
-    disqualified = any(
-        (t is CriterionType.EXCLUSION and v is Verdict.MET)
-        or (t is CriterionType.INCLUSION and v is Verdict.NOT_MET)
-        for t, v in judged
-    )
     unknowns = sum(v is Verdict.UNKNOWN for _, v in judged)
 
     return (
         met_share
-        - (weights.disqualified_penalty if disqualified else 0.0)
+        - (weights.disqualified_penalty if is_disqualified(criteria, verdicts) else 0.0)
         - weights.unknown_penalty * unknowns
+    )
+
+
+def is_disqualified(
+    criteria: Sequence[Criterion], verdicts: Sequence[CriterionVerdict]
+) -> bool:
+    """Whether a verdict rules the patient out: a met exclusion or failed inclusion."""
+    verdict_of = {v.criterion_index: v.verdict for v in verdicts}
+    judged = [(c.type, verdict_of[c.index]) for c in criteria]
+    # A failed inclusion rules the patient out as surely as a met exclusion:
+    # a HER2-positive patient fails a trial that requires HER2-negative disease.
+    return any(
+        (t is CriterionType.EXCLUSION and v is Verdict.MET)
+        or (t is CriterionType.INCLUSION and v is Verdict.NOT_MET)
+        for t, v in judged
     )

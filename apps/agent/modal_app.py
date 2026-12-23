@@ -12,8 +12,14 @@ Index sync now (also runs daily once deployed):
 TREC eval index: build it (safe to rerun), then restore and check it:
     MODAL_PROFILE=trialmatch uv run modal run modal_app.py::build_eval_index
     MODAL_PROFILE=trialmatch uv run modal run modal_app.py::check_eval_index
+TREC eval: run notes through the pipeline, print metrics, cost and time
+(add --refresh to ignore cached Claude replies):
+    MODAL_PROFILE=trialmatch uv run modal run modal_app.py::eval_trec \
+        --year 2021 --topics 10
 """
 
+import logging
+import subprocess
 from pathlib import Path
 
 import modal
@@ -47,6 +53,7 @@ _QDRANT_SHA256 = "3d0dc4b50492afa37fb4657a605211e86c8e4c9ba53f31161f72ed5c60fc24
 QDRANT_BINARY = Path("/usr/local/bin/qdrant")
 
 # The binary layer comes before uv_sync so code changes never re-download it.
+# The eval group (ranx and its numeric stack) is installed only here.
 eval_image = (
     modal.Image.debian_slim(python_version="3.13")
     .apt_install("curl")
@@ -56,7 +63,7 @@ eval_image = (
         f"tar -xzf /tmp/qdrant.tar.gz -C {QDRANT_BINARY.parent} qdrant",
         "rm /tmp/qdrant.tar.gz",
     )
-    .uv_sync(extra_options="--no-dev")
+    .uv_sync(groups=["eval"], extra_options="--no-dev")
     .add_local_python_source("trialmatch_agent")
 )
 
@@ -65,7 +72,8 @@ weights_volume = modal.Volume.from_name(
 )
 WEIGHTS_DIR = Path("/model-weights")
 
-# trec/ (topics, qrels), snapshot/ (CT.gov 2021 zips), qdrant/ (index snapshots).
+# trec/ (topics, qrels), snapshot/ (CT.gov 2021 zips), qdrant/ (index snapshots),
+# claude-cache/ (the eval's Claude replies).
 eval_index_volume = modal.Volume.from_name(
     "trialmatch-eval-index", create_if_missing=True
 )
@@ -166,6 +174,70 @@ def check_eval_index() -> None:
     from trialmatch_agent.evals.index import check_eval_index as check
 
     check(EVAL_DIR, binary=QDRANT_BINARY, dense=RemoteEncoders(Encoders()))
+
+
+# Claude, not the CPU, bounds an eval; 4 CPUs keep BM25 and Qdrant off its path.
+@app.function(
+    image=eval_image,
+    secrets=[modal.Secret.from_name("trialmatch-agent")],
+    volumes={str(EVAL_DIR): eval_index_volume},
+    cpu=4,
+    memory=8192,
+    timeout=60 * 60,
+)
+def run_eval(
+    year: int, topics: int, refresh: bool, concurrency: int, git_sha: str | None
+) -> str:
+    """Run the TREC eval against the restored eval index; the EvalRun as JSON."""
+    from trialmatch_agent.evals.harness import run_trec_eval
+
+    logging.basicConfig(level=logging.WARNING, format="%(message)s")
+    logging.getLogger("trialmatch_agent.evals").setLevel(logging.INFO)
+    encoders = RemoteEncoders(Encoders())
+    try:
+        run = run_trec_eval(
+            EVAL_DIR,
+            binary=QDRANT_BINARY,
+            dense=encoders,
+            reranker=encoders,
+            year=year,
+            topic_count=topics,
+            refresh=refresh,
+            concurrency=concurrency,
+            git_sha=git_sha,
+        )
+    finally:
+        # Keep the Claude replies this run paid for, even if it failed.
+        eval_index_volume.commit()
+    return run.model_dump_json()
+
+
+@app.local_entrypoint()
+def eval_trec(
+    year: int = 2021, topics: int = 10, refresh: bool = False, concurrency: int = 2
+) -> None:
+    """Run the TREC eval on Modal, print its summary and save the run's JSON."""
+    from trialmatch_agent.evals.harness import EvalRun, summary
+
+    run = EvalRun.model_validate_json(
+        run_eval.remote(year, topics, refresh, concurrency, _git_sha())
+    )
+    path = Path(__file__).parent / ".cache" / "evals" / f"{run.run_id}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(run.model_dump_json(indent=2))
+    print(summary(run))
+    print(f"\nfull run: {path}")
+
+
+def _git_sha() -> str | None:
+    # A -dirty suffix marks a run of code that no commit holds.
+    result = subprocess.run(
+        ["git", "describe", "--always", "--dirty", "--abbrev=40"],
+        capture_output=True,
+        text=True,
+        cwd=Path(__file__).parent,
+    )
+    return result.stdout.strip() or None
 
 
 @app.local_entrypoint()

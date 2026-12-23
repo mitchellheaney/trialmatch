@@ -21,7 +21,7 @@ from test_retrieve import index, point
 from trialmatch_agent.api import app, get_pipeline
 from trialmatch_agent.config import ScoreWeights, Settings, get_settings
 from trialmatch_agent.encoders.trial_text import TrialText
-from trialmatch_agent.match import Pipeline
+from trialmatch_agent.match import Pipeline, match, run_pipeline
 from trialmatch_agent.models import (
     CriterionType,
     MatchResponse,
@@ -73,12 +73,10 @@ class FakeClaude:
         self.client = AsyncAnthropic(
             api_key="test-key",
             max_retries=0,
-            http_client=httpx2.AsyncClient(
-                transport=httpx2.MockTransport(self._handle)
-            ),
+            http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(self.handle)),
         )
 
-    async def _handle(self, request: httpx2.Request) -> httpx2.Response:
+    async def handle(self, request: httpx2.Request) -> httpx2.Response:
         body = json.loads(request.content)
         self.bodies.append(body)
         await asyncio.sleep(self.delay)
@@ -129,6 +127,18 @@ def settings(timeout_seconds: float = 30.0) -> Settings:
     )
 
 
+def fake_pipeline(qdrant: QdrantClient, claude: AsyncAnthropic) -> Pipeline:
+    """A pipeline on fake encoders that rerank TRIALS in RERANK_SCORES order."""
+    return Pipeline(
+        claude=claude,
+        qdrant=qdrant,
+        dense=DenseFake(),
+        sparse=SparseFake(),
+        reranker=RerankerFake(TRIALS),
+        weights=ScoreWeights(),
+    )
+
+
 Serve = Callable[..., tuple[TestClient, FakeClaude]]
 
 
@@ -143,16 +153,10 @@ def serve(client: QdrantClient) -> Iterator[Serve]:
         parse_stop_reason: str = "end_turn",
     ) -> tuple[TestClient, FakeClaude]:
         claude = FakeClaude(delay, parse_stop_reason)
-        pipeline = Pipeline(
-            claude=claude.client,
-            qdrant=client,
-            dense=DenseFake(),
-            sparse=SparseFake(),
-            reranker=RerankerFake(TRIALS),
-            weights=ScoreWeights(),
-        )
         app.dependency_overrides[get_settings] = lambda: settings(timeout_seconds)
-        app.dependency_overrides[get_pipeline] = lambda: pipeline
+        app.dependency_overrides[get_pipeline] = lambda: fake_pipeline(
+            client, claude.client
+        )
         return TestClient(app), claude
 
     yield start
@@ -235,6 +239,27 @@ def test_logs_one_match_line_and_never_the_note(
     assert logged["usage"] == result["usage"]
     assert "HER2-positive" not in caplog.text
     assert "postmenopausal" not in caplog.text
+
+
+def test_the_trace_shows_each_stage_and_match_returns_its_ranking(
+    client: QdrantClient,
+) -> None:
+    index(client, [point(t) for t in TRIALS])
+    pipeline = fake_pipeline(client, FakeClaude(0.0, "end_turn").client)
+
+    trace = asyncio.run(run_pipeline(CHECKED_NOTE, pipeline))
+    response = asyncio.run(match(CHECKED_NOTE, pipeline))
+
+    assert {t.nct_id for t in trace.retrieved} == {t.nct_id for t in TRIALS}
+    assert [t.nct_id for t in trace.reranked] == [
+        FAILS_HER2.nct_id,
+        UNSURE.nct_id,
+        QUALIFIES.nct_id,
+    ]
+    assert [m.trial.nct_id for m in trace.matches] == [
+        m.trial.nct_id for m in response.trials
+    ]
+    assert trace.matches[0].trial.nct_id == QUALIFIES.nct_id
 
 
 def test_a_match_slower_than_the_timeout_is_a_504(serve: Serve) -> None:
