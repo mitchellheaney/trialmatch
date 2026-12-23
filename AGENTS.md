@@ -7,15 +7,18 @@ LLM agents, evals, caching, observability and async infrastructure.
 
 ## Repository layout
 
-Monorepo. `apps/web`, `apps/agent` and the first migrations exist; the rest is
-planned.
+Monorepo: `apps/web`, `apps/agent` and `supabase/migrations`.
 
 | Path                  | What                                                          | Status  |
 | --------------------- | ------------------------------------------------------------- | ------- |
 | `apps/web`            | T3-style Next.js: tRPC, Kysely, Tailwind, env.ts, on Vercel   | Started |
 | `apps/agent`          | Python FastAPI + LangGraph agent service, on Modal            | Started |
-| `evals/`              | ranx harness, TREC 2021/2022 evals (imports `apps/agent`)     | Planned |
 | `supabase/migrations` | Postgres schema, RLS, pgvector, hybrid search SQL             | Started |
+
+The evals live in `apps/agent` under `trialmatch_agent/evals` (one
+subpackage per benchmark, such as `evals/trec`), not in a separate package,
+because they must run the same pipeline code and the same Modal GPU class as
+production. Production modules never import from `evals`.
 
 How it fits together: the browser talks to `apps/web`, mostly through tRPC
 procedures that check the Supabase session and query Postgres with Kysely. They
@@ -72,6 +75,8 @@ commit a `requirements.txt`. Run these from `apps/agent`:
 - Install: `uv sync`
 - Run locally: `uv run uvicorn trialmatch_agent.api:app --reload --port 8000`
 - Run on Modal with a dev URL: `uv run modal serve modal_app.py`
+- Prefix every Modal CLI command with `MODAL_PROFILE=trialmatch`, the
+  TrialMatch workspace; the default local profile may be another account.
 - Add a dependency: `uv add <pkg>` (`uv add --dev` for dev tools)
 - Before committing agent changes, run `uv run ruff check .`,
   `uv run ruff format --check .`, `uv run mypy` (strict) and `uv run pytest`.

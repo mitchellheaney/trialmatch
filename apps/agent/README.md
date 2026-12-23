@@ -103,6 +103,38 @@ uv run modal run modal_app.py::sync
 It reads every key from the `trialmatch-agent` Modal Secret and logs one JSON
 summary line (fetched, new, updated, unchanged, deleted, sweep skipped).
 
+## TREC eval index
+
+The evals score the matcher against TREC Clinical Trials 2021 and 2022:
+125 patient notes (topics) and their answer keys (qrels, graded 0 not
+relevant, 1 excluded, 2 eligible). Every file is pinned by sha256. Print
+them (downloaded once into `.cache/trec/`):
+
+```bash
+uv run python -m trialmatch_agent.evals.trec          # summary per year
+uv run python -m trialmatch_agent.evals.trec 2021     # grade counts per topic
+uv run python -m trialmatch_agent.evals.trec 2021 1   # one note and its judged trials
+```
+
+TREC judged trials from the April 2021 ClinicalTrials.gov snapshot, so the
+evals search their own index of the 48,714 judged trials, not production's.
+It runs in a Qdrant server (v1.20.3, as on Qdrant Cloud) inside the Modal
+job, under production's collection name and `trials` alias, so the match
+pipeline searches it unchanged. The `trialmatch-eval-index` Volume holds
+`trec/` (topics, qrels), `snapshot/` (the CT.gov zips) and `qdrant/` (one
+snapshot file per embedding spec).
+
+```bash
+MODAL_PROFILE=trialmatch uv run modal run modal_app.py::build_eval_index
+MODAL_PROFILE=trialmatch uv run modal run modal_app.py::check_eval_index
+```
+
+The build downloads what the Volume lacks, embeds with the production sync
+code on the `Encoders` GPU class, and replaces the snapshot file atomically,
+so it is safe to rerun. The check restores the snapshot into a fresh Qdrant
+and logs the point count and the top 10 trials for 2021 topic 1 with their
+TREC grades.
+
 ## Checks
 
 ```bash

@@ -97,7 +97,9 @@ def sync(
     trials = _unseen_trials(pages, seen)
     for batch in itertools.batched(trials, batch_size, strict=False):
         counts.update(
-            _sync_batch(qdrant, retrying, collection, batch, dense, sparse, run_started)
+            upsert_batch(
+                qdrant, retrying, collection, batch, dense, sparse, run_started
+            )
         )
     fetched = len(seen)
 
@@ -160,7 +162,7 @@ def _unseen_trials(pages: Iterable[TrialPage], seen: set[str]) -> Iterator[Trial
                 yield trial
 
 
-def _sync_batch(
+def upsert_batch(
     qdrant: QdrantClient,
     retrying: Retrying,
     collection: str,
@@ -169,6 +171,10 @@ def _sync_batch(
     sparse: SparseEncoder,
     run_started: datetime.datetime,
 ) -> Counter[str]:
+    """Embed new or changed trials and upsert them; refresh the rest's payloads.
+
+    Returns how many trials were new, updated and unchanged.
+    """
     records = retrying(
         qdrant.retrieve,
         collection,
