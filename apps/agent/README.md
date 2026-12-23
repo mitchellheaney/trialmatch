@@ -111,9 +111,9 @@ relevant, 1 excluded, 2 eligible). Every file is pinned by sha256. Print
 them (downloaded once into `.cache/trec/`):
 
 ```bash
-uv run python -m trialmatch_agent.trec          # summary per year
-uv run python -m trialmatch_agent.trec 2021     # grade counts per topic
-uv run python -m trialmatch_agent.trec 2021 1   # one note and its judged trials
+uv run python -m trialmatch_agent.evals.trec          # summary per year
+uv run python -m trialmatch_agent.evals.trec 2021     # grade counts per topic
+uv run python -m trialmatch_agent.evals.trec 2021 1   # one note and its judged trials
 ```
 
 TREC judged trials from the April 2021 ClinicalTrials.gov snapshot, so the

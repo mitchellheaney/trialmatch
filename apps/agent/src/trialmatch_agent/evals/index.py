@@ -27,6 +27,14 @@ from qdrant_client import models as qm
 from trialmatch_agent.ctgov import TrialPage
 from trialmatch_agent.encoders.embedding_spec import CURRENT_SPEC, EmbeddingSpec
 from trialmatch_agent.encoders.protocols import DenseEncoder, SparseEncoder
+from trialmatch_agent.evals.trec.files import (
+    SNAPSHOT_PARTS,
+    TRACKS,
+    fetch,
+    make_download_client,
+)
+from trialmatch_agent.evals.trec.snapshot import snapshot_pages
+from trialmatch_agent.evals.trec.topics import Track, judged_nct_ids, load_track
 from trialmatch_agent.models import Trial
 from trialmatch_agent.qdrant.client import qdrant_retrying
 from trialmatch_agent.qdrant.collection import (
@@ -40,14 +48,6 @@ from trialmatch_agent.qdrant.collection import (
 )
 from trialmatch_agent.qdrant.points import TrialPoint, point_id
 from trialmatch_agent.sync import BATCH_SIZE, upsert_batch
-from trialmatch_agent.trec.files import (
-    SNAPSHOT_PARTS,
-    TRACKS,
-    fetch,
-    make_download_client,
-)
-from trialmatch_agent.trec.snapshot import snapshot_pages
-from trialmatch_agent.trec.topics import Track, judged_nct_ids, load_track
 
 _READY_TIMEOUT_SECONDS = 60.0
 _GREEN_TIMEOUT_SECONDS = 30 * 60.0

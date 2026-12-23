@@ -15,9 +15,10 @@ Monorepo: `apps/web`, `apps/agent` and `supabase/migrations`.
 | `apps/agent`          | Python FastAPI + LangGraph agent service, on Modal            | Started |
 | `supabase/migrations` | Postgres schema, RLS, pgvector, hybrid search SQL             | Started |
 
-The TREC 2021/2022 evals live in `apps/agent` (`trialmatch_agent/trec`,
-`eval_index.py`), not in a separate package, because they must run the same
-pipeline code and the same Modal GPU class as production.
+The evals live in `apps/agent` under `trialmatch_agent/evals` (one
+subpackage per benchmark, such as `evals/trec`), not in a separate package,
+because they must run the same pipeline code and the same Modal GPU class as
+production. Production modules never import from `evals`.
 
 How it fits together: the browser talks to `apps/web`, mostly through tRPC
 procedures that check the Supabase session and query Postgres with Kysely. They

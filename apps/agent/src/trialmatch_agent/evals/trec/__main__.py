@@ -1,4 +1,4 @@
-"""Print the TREC topics and answer keys: uv run python -m trialmatch_agent.trec.
+"""Print the TREC topics and answer keys: uv run python -m trialmatch_agent.evals.trec.
 
 No arguments: a summary per year. A year: each topic's grade counts. A year
 and a topic number: that patient note, then its judged trials by grade.
@@ -9,16 +9,16 @@ import textwrap
 from collections import Counter
 from pathlib import Path
 
-from trialmatch_agent.trec.files import TRACKS, make_download_client
-from trialmatch_agent.trec.topics import Grade, Track, judged_nct_ids, load_track
+from trialmatch_agent.evals.trec.files import TRACKS, make_download_client
+from trialmatch_agent.evals.trec.topics import Grade, Track, judged_nct_ids, load_track
 
-CACHE_DIR = Path(__file__).resolve().parents[3] / ".cache" / "trec"
+CACHE_DIR = Path(__file__).resolve().parents[4] / ".cache" / "trec"
 _PREVIEW_CHARS = 70
 
 
 def main() -> None:
     """Parse the arguments and print the requested view."""
-    parser = argparse.ArgumentParser(prog="python -m trialmatch_agent.trec")
+    parser = argparse.ArgumentParser(prog="python -m trialmatch_agent.evals.trec")
     parser.add_argument("year", type=int, nargs="?", choices=sorted(TRACKS))
     parser.add_argument("topic", type=int, nargs="?")
     args = parser.parse_args()

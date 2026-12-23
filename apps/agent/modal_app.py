@@ -139,7 +139,7 @@ def sync() -> None:
 def build_eval_index() -> None:
     """Build the TREC eval index and save it as a snapshot on the eval Volume."""
     from trialmatch_agent.encoders.bm25 import pinned_bm25
-    from trialmatch_agent.eval_index import build_and_save, download_inputs
+    from trialmatch_agent.evals.index import build_and_save, download_inputs
 
     tracks, parts = download_inputs(EVAL_DIR)
     eval_index_volume.commit()
@@ -163,7 +163,7 @@ def build_eval_index() -> None:
 )
 def check_eval_index() -> None:
     """Restore the eval index into a fresh Qdrant and log proof that it works."""
-    from trialmatch_agent.eval_index import check_eval_index as check
+    from trialmatch_agent.evals.index import check_eval_index as check
 
     check(EVAL_DIR, binary=QDRANT_BINARY, dense=RemoteEncoders(Encoders()))
 

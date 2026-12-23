@@ -8,10 +8,10 @@ from qdrant_client import models as qm
 from trialmatch_agent.ctgov import TrialPage
 from trialmatch_agent.encoders.embedding_spec import CURRENT_SPEC
 from trialmatch_agent.encoders.trial_text import TrialText
-from trialmatch_agent.eval_index import build_eval_index
+from trialmatch_agent.evals.index import build_eval_index
+from trialmatch_agent.evals.trec.snapshot import clinical_study_to_trial
 from trialmatch_agent.qdrant.collection import alias_target, collection_name
 from trialmatch_agent.qdrant.points import TrialPoint
-from trialmatch_agent.trec.snapshot import clinical_study_to_trial
 
 FIXTURES = Path(__file__).parent / "fixtures" / "trec"
 COLLECTION = collection_name(CURRENT_SPEC)

@@ -8,8 +8,8 @@ from pathlib import Path
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 
+from trialmatch_agent.evals.trec.files import TRACKS, fetch
 from trialmatch_agent.models import NctId
-from trialmatch_agent.trec.files import TRACKS, fetch
 
 
 class Grade(IntEnum):

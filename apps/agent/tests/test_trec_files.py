@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from trialmatch_agent.trec.files import (
+from trialmatch_agent.evals.trec.files import (
     ChecksumMismatchError,
     PinnedFile,
     fetch,

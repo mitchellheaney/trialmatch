@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from trialmatch_agent.ctgov import InvalidStudyError
+from trialmatch_agent.evals.trec.snapshot import clinical_study_to_trial, snapshot_pages
 from trialmatch_agent.models import Trial, TrialSex
-from trialmatch_agent.trec.snapshot import clinical_study_to_trial, snapshot_pages
 
 FIXTURES = Path(__file__).parent / "fixtures" / "trec"
 

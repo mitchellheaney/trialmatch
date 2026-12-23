@@ -1,6 +1,6 @@
 import pytest
 
-from trialmatch_agent.trec.topics import (
+from trialmatch_agent.evals.trec.topics import (
     Grade,
     Judgment,
     MalformedQrelsError,
