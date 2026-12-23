@@ -93,6 +93,10 @@ Deploys run on pushes to `main`: `deploy-agent.yml` deploys the agent to
 Modal when `apps/agent` changes, and `deploy-db.yml` pushes new migrations to
 the hosted Supabase project when `supabase/migrations` changes.
 
+`eval.yml` runs the TREC eval by hand (Actions tab, owner only, because it
+spends Claude and Modal credit) and compares the run with the last one on
+`main` in its job summary. See `apps/agent/README.md`.
+
 ### Database: SQL migrations (Supabase CLI) + Kysely
 
 The schema is owned by plain SQL migrations in `supabase/migrations`, applied by

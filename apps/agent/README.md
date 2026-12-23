@@ -171,6 +171,40 @@ misses only (`billed`); prices live in `evals/pricing.py`. ranx and its
 numeric stack are in the `eval` dependency group, which only the eval image
 and local dev install.
 
+Measured on 2021 topics 1-10: $0.26 of Claude and 2.5 minutes uncached, $0
+and 44 seconds with every answer cached. Two uncached runs of the same code
+gave final nDCG@10 of 0.560 and 0.673, because fresh note parses change the
+search queries too. Compare cached runs when you change search or rerank, and
+run all 75 topics before trusting a prompt change.
+
+### Run history and the GitHub workflow
+
+Runs are saved to `private.eval_runs` in Supabase, one row per run with the
+whole run as JSON. `evals/record.py` saves a run and prints, as Markdown, its
+metrics next to the last run of the same config (year, topics, models,
+candidates, collection) on `main`, plus the five most recent runs of that
+config:
+
+```bash
+EVAL_DATABASE_URL=... uv run python -m trialmatch_agent.evals.record \
+    .cache/evals/<run_id>.json --ref "$(git branch --show-current)"
+```
+
+The **TREC eval** workflow (`.github/workflows/eval.yml`, Actions tab, "Run
+workflow") does both steps on any branch and writes the comparison to the
+job summary; the run's JSON is attached as an artifact. Only the repository
+owner can start it. It connects as `eval_recorder`, a role that can add and
+read eval runs and nothing else.
+
+One-time setup, after the migration has deployed:
+
+1. In the Supabase SQL editor, give the role a password:
+   `alter role eval_recorder with login password '<generated>';`
+2. Add the repository secret `EVAL_DATABASE_URL`: the session pooler
+   connection string (Connect, Session pooler) with the user
+   `eval_recorder.<project ref>` and that password. GitHub runners have no
+   IPv6, so the direct connection does not work.
+
 ## Checks
 
 ```bash
