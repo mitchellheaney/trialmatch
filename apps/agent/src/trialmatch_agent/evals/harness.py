@@ -42,6 +42,10 @@ logger = logging.getLogger(__name__)
 
 # Subfolder of the eval directory (the Modal Volume) for cached Claude replies.
 CLAUDE_CACHE_DIR = "claude-cache"
+# Each topic sends up to about 20 Claude requests at once, so a run can pass
+# the organization's concurrent-request limit; the SDK backs off on each 429,
+# which is not billed, and two retries were not enough at 4 topics at a time.
+_MAX_RETRIES = 6
 
 
 class EvalConfig(BaseModel):
@@ -106,7 +110,7 @@ async def run_eval(
     *,
     git_sha: str | None,
     refresh: bool,
-    concurrency: int = 4,
+    concurrency: int = 2,
 ) -> EvalRun:
     """Run the track's first topic_count topics, concurrency at a time, and score them.
 
@@ -178,7 +182,7 @@ def run_trec_eval(
     async def run(qdrant: QdrantClient) -> EvalRun:
         async with httpx2.AsyncClient(transport=transport) as http:
             pipeline = Pipeline(
-                claude=AsyncAnthropic(http_client=http),
+                claude=AsyncAnthropic(http_client=http, max_retries=_MAX_RETRIES),
                 qdrant=qdrant,
                 dense=dense,
                 sparse=sparse,

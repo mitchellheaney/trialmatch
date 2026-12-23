@@ -146,8 +146,9 @@ MODAL_PROFILE=trialmatch uv run modal run modal_app.py::eval_trec --year 2021 --
 ```
 
 Options: `--refresh` ignores cached Claude replies (and stores the new
-ones), `--concurrency` sets how many topics run at once (default 4). The
-full run, with every topic's rankings, is saved to
+ones), `--concurrency` sets how many topics run at once (default 2; at 4,
+Claude's concurrent-request limit failed topics). The full run, with every
+topic's rankings, is saved to
 `.cache/evals/<run_id>.json`. A topic that fails is listed as a failure;
 the others are still scored.
 

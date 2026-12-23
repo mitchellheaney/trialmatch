@@ -214,7 +214,7 @@ def run_eval(
 
 @app.local_entrypoint()
 def eval_trec(
-    year: int = 2021, topics: int = 10, refresh: bool = False, concurrency: int = 4
+    year: int = 2021, topics: int = 10, refresh: bool = False, concurrency: int = 2
 ) -> None:
     """Run the TREC eval on Modal, print its summary and save the run's JSON."""
     from trialmatch_agent.evals.harness import EvalRun, summary
