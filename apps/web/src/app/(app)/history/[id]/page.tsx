@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { MatchResults } from "~/app/_components/match/MatchResults";
+import { NoteFold } from "~/app/_components/match/NoteFold";
 import { FieldChip } from "~/app/_components/ui/FieldChip";
 import { LocalTime } from "~/app/_components/ui/LocalTime";
 import { PageHeader } from "~/app/_components/ui/PageHeader";
@@ -17,7 +18,7 @@ export const metadata: Metadata = { title: "Saved search · TrialMatch" };
 
 const isRunId = (id: string) => z.uuid().safeParse(id).success;
 
-/** One saved match run: its ranked trials, without the note. */
+/** One saved match run: the note it ran on, folded away, and its ranked trials. */
 export default function SavedRunPage({ params }: PageProps<"/history/[id]">) {
   return (
     <main className="flex flex-1 flex-col">
@@ -50,29 +51,25 @@ async function SavedRun({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <PageHeader title={run.title} />
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 px-4 py-4 sm:px-6">
-        <div>
-          <div className="flex flex-wrap gap-2">
-            <FieldChip label="Searched">
-              <LocalTime
-                dateTime={run.createdAt.toISOString()}
-                format={{
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                  hour: "numeric",
-                  minute: "2-digit",
-                }}
-              />
-            </FieldChip>
-            <FieldChip label="Trials">{run.trials.length}</FieldChip>
-          </div>
-          <p className="copy-fine mt-3">
-            The note itself isn’t saved, only the trials it was matched to.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 px-4 py-4 sm:px-6">
+        <div className="flex flex-wrap gap-2">
+          <FieldChip label="Searched">
+            <LocalTime
+              dateTime={run.createdAt.toISOString()}
+              format={{
+                day: "numeric",
+                month: "short",
+                year: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              }}
+            />
+          </FieldChip>
+          <FieldChip label="Trials">{run.trials.length}</FieldChip>
         </div>
         <Stamp href="/match">New search</Stamp>
       </div>
+      <NoteFold note={run.note} />
       <MatchResults trials={run.trials} />
     </>
   );
