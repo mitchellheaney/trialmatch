@@ -243,6 +243,18 @@ def test_ranks_the_checked_trials_by_score(serve: Serve) -> None:
     assert len(claude.bodies) == 1 + len(TRIALS)
 
 
+def test_reports_who_the_note_describes(serve: Serve) -> None:
+    client, _ = serve()
+
+    response = post(client, CHECKED_NOTE)
+
+    assert response.json()["patient"] == {
+        "age_months": 58 * 12,
+        "sex": "FEMALE",
+        "conditions": PROFILE["conditions"],
+    }
+
+
 def test_reports_the_run_id_timings_and_summed_usage(serve: Serve) -> None:
     client, _ = serve()
 

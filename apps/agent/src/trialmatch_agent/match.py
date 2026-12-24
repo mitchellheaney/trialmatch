@@ -19,6 +19,7 @@ from trialmatch_agent.encoders.protocols import DenseEncoder, Reranker, SparseEn
 from trialmatch_agent.models import (
     MatchResponse,
     PatientProfile,
+    PatientSummary,
     Trial,
     TrialMatch,
     Usage,
@@ -107,6 +108,11 @@ async def match(note: str, pipeline: Pipeline) -> MatchResponse:
     trace = await run_pipeline(note, pipeline)
     response = MatchResponse(
         run_id=uuid.uuid4(),
+        patient=PatientSummary(
+            age_months=trace.profile.age_months,
+            sex=trace.profile.sex,
+            conditions=trace.profile.conditions,
+        ),
         trials=trace.matches,
         timings_ms=trace.timings_ms,
         usage=trace.usage,
