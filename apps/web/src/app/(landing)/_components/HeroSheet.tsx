@@ -109,7 +109,6 @@ export async function HeroSheet() {
           <SourceNote caseFile={heroCase} />
         </div>
       </CheckRun>
-
     </section>
   );
 }

@@ -148,7 +148,9 @@ export async function runMatch(note: string): Promise<MatchResult> {
   return result.data;
 }
 
-const indexStatus = z.object({ refreshed_at: z.iso.datetime({ offset: true }).nullable() });
+const indexStatus = z.object({
+  refreshed_at: z.iso.datetime({ offset: true }).nullable(),
+});
 
 /**
  * When the daily sync last refreshed the trial index from ClinicalTrials.gov,
