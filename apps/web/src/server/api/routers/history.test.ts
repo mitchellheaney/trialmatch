@@ -28,14 +28,16 @@ const TRIALS = [
 
 const queries: CompiledQuery[] = [];
 let rows: Record<string, unknown>[] = [];
+let countRows: Record<string, unknown>[] = [];
 
-/** Postgres stand-in that records each query and answers with `rows`. */
+/** Postgres stand-in that records each query and answers with `rows`, or `countRows` for a count. */
 class FakeDriver extends DummyDriver {
   override async acquireConnection() {
     const connection = await super.acquireConnection();
     connection.executeQuery = async (query) => {
       queries.push(query);
-      return { rows: rows as never[] };
+      const answer = query.sql.includes("count(*)") ? countRows : rows;
+      return { rows: answer as never[] };
     };
     return connection;
   }
@@ -59,7 +61,11 @@ const caller = createCaller(context);
 beforeEach(() => {
   queries.length = 0;
   rows = [];
+  countRows = [];
 });
+
+const pageQuery = () => queries.find((q) => !q.sql.includes("count(*)"))!;
+const countQuery = () => queries.find((q) => q.sql.includes("count(*)"))!;
 
 describe("history", () => {
   it("rejects a signed-out caller without querying", async () => {
@@ -76,20 +82,60 @@ describe("history", () => {
     expect(queries).toEqual([]);
   });
 
-  it("lists only the caller's runs, newest first", async () => {
+  it("lists one page of only the caller's runs, newest first, with the total", async () => {
     rows = [
       { id: RUN_ID, title: "Woman", createdAt: CREATED_AT, trialCount: 1 },
     ];
+    // pg returns count(*) as a string.
+    countRows = [{ total: "63" }];
 
-    await expect(caller.history.list()).resolves.toEqual([
-      { id: RUN_ID, title: "Woman", createdAt: CREATED_AT, trialCount: 1 },
-    ]);
-    const [query] = queries;
+    await expect(
+      caller.history.list({ page: 2, pageSize: 10 }),
+    ).resolves.toEqual({
+      runs: [
+        { id: RUN_ID, title: "Woman", createdAt: CREATED_AT, trialCount: 1 },
+      ],
+      total: 63,
+      page: 2,
+      pageSize: 10,
+    });
+    const page = pageQuery();
     // The list stays light: no note and no trials.
-    expect(query!.sql).not.toMatch(/"note"|"trials"/);
-    expect(query!.sql).toMatch(/where "user_id" = \$1/);
-    expect(query!.sql).toMatch(/order by "created_at" desc/);
-    expect(query!.parameters[0]).toBe(USER.id);
+    expect(page.sql).not.toMatch(/"note"|"trials"/);
+    expect(page.sql).toMatch(/where "user_id" = \$1/);
+    expect(page.sql).toMatch(
+      /order by "created_at" desc, "id" desc limit \$2 offset \$3$/,
+    );
+    expect(page.parameters).toEqual([USER.id, 10, 10]);
+    const count = countQuery();
+    expect(count.sql).toMatch(/where "user_id" = \$1$/);
+    expect(count.parameters).toEqual([USER.id]);
+  });
+
+  it.each([undefined, {}])(
+    "lists the first 25 runs when given %j",
+    async (input) => {
+      countRows = [{ total: "0" }];
+
+      await expect(caller.history.list(input)).resolves.toEqual({
+        runs: [],
+        total: 0,
+        page: 1,
+        pageSize: 25,
+      });
+      expect(pageQuery().parameters).toEqual([USER.id, 25, 0]);
+    },
+  );
+
+  it.each([
+    { page: 1, pageSize: 20 },
+    { page: 0, pageSize: 25 },
+    { page: 1.5, pageSize: 25 },
+  ])("rejects %j without querying", async (input) => {
+    await expect(caller.history.list(input as never)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+    expect(queries).toEqual([]);
   });
 
   it("gets a run by id only when it is the caller's", async () => {

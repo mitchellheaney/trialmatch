@@ -1,16 +1,21 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { HistoryPager } from "~/app/_components/history/HistoryPager";
 import { HistoryRow } from "~/app/_components/history/HistoryRow";
 import { PageHeader } from "~/app/_components/ui/PageHeader";
 import { Stamp } from "~/app/_components/ui/Stamp";
+import { pageCount, pageHref, parsePageParams } from "~/lib/pagination";
 import { requireUser } from "~/server/auth";
 import { getQueryClient, trpc } from "~/trpc/server";
 
 export const metadata: Metadata = { title: "History · TrialMatch" };
 
-/** Every match run the user has saved, newest first. */
-export default function HistoryPage() {
+type SearchParams = PageProps<"/history">["searchParams"];
+
+/** Every match run the user has saved, newest first, a page at a time. */
+export default function HistoryPage({ searchParams }: PageProps<"/history">) {
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
@@ -18,19 +23,20 @@ export default function HistoryPage() {
         lead="Every search you've run, newest first, with the note it ran on and its ranked trials."
       />
       <Suspense fallback={<HistorySkeleton />}>
-        <SavedRuns />
+        <SavedRuns searchParams={searchParams} />
       </Suspense>
     </main>
   );
 }
 
-async function SavedRuns() {
+async function SavedRuns({ searchParams }: { searchParams: SearchParams }) {
   await requireUser("/history");
-  const runs = await getQueryClient().fetchQuery(
-    trpc.history.list.queryOptions(),
+  const params = parsePageParams(await searchParams);
+  const { runs, total, page, pageSize } = await getQueryClient().fetchQuery(
+    trpc.history.list.queryOptions(params),
   );
 
-  if (runs.length === 0) {
+  if (total === 0) {
     return (
       <div className="px-4 py-10 sm:px-6 sm:py-12">
         <h2 className="display text-3xl sm:text-4xl">No searches yet</h2>
@@ -45,12 +51,20 @@ async function SavedRuns() {
     );
   }
 
+  // Past the end, e.g. after deleting the last run on the last page.
+  const lastPage = pageCount(total, pageSize);
+  if (page > lastPage)
+    redirect(pageHref("/history", { page: lastPage, pageSize }));
+
   return (
-    <ol aria-label="Saved searches">
-      {runs.map((run) => (
-        <HistoryRow key={run.id} {...run} />
-      ))}
-    </ol>
+    <>
+      <ol aria-label="Saved searches">
+        {runs.map((run) => (
+          <HistoryRow key={run.id} {...run} />
+        ))}
+      </ol>
+      <HistoryPager total={total} page={page} pageSize={pageSize} />
+    </>
   );
 }
 
