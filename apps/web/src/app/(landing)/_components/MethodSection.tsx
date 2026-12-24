@@ -24,7 +24,7 @@ const FIELDS = [
 ];
 
 /**
- * Part F: where the data comes from and how quality is measured. Each field
+ * Part E: where the data comes from and how quality is measured. Each field
  * is a label, a short answer, and one line of detail.
  */
 export function MethodSection() {
@@ -34,7 +34,7 @@ export function MethodSection() {
       aria-labelledby="method-title"
       className="mt-12 sm:mt-16"
     >
-      <PartHeader part="F" id="method-title">
+      <PartHeader part="E" id="method-title">
         Measured, not claimed.
       </PartHeader>
       <dl className="grid md:grid-cols-2">

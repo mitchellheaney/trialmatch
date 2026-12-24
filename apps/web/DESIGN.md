@@ -73,7 +73,6 @@ typography:
     fontVariation: "'wdth' 92"
 rounded:
   none: "0px"
-  tab: "3px"
 spacing:
   cell-y: "12px"
   gutter: "16px"
@@ -128,14 +127,6 @@ components:
     textColor: "{colors.paper}"
     rounded: "{rounded.none}"
     width: "72px"
-  case-tab:
-    backgroundColor: "{colors.field}"
-    textColor: "{colors.ink-muted}"
-    rounded: "{rounded.tab}"
-    padding: "10px 16px 12px"
-  case-tab-selected:
-    backgroundColor: "{colors.paper}"
-    textColor: "{colors.ink}"
   verdict-box:
     backgroundColor: "{colors.paper}"
     rounded: "{rounded.none}"
@@ -150,7 +141,7 @@ Scope: all of `apps/web`, the landing page (`(landing)` route group) and the app
 
 **Creative North Star: "The Screening Form"**
 
-The whole page is one long eligibility screening sheet lying on a desk: a bright form-white page ruled in dropout blue, printed in navy ink, and marked by a single ballpoint blue pen. Everything a reader meets is a form device: ruled cells with small-caps field labels, numbered criterion rows (I1, I2, E1), lettered parts (Part A to Part F), and a signature line where the reader signs on at the close. There are no form numbers: a code the reader cannot decode is noise. The checklist fills itself in, row by row, against a synthetic patient note, so the product's argument (every criterion checked, every answer shown, unknown when the note is silent) is demonstrated rather than claimed.
+The whole page is one long eligibility screening sheet lying on a desk: a bright form-white page ruled in dropout blue, printed in navy ink, and marked by a single ballpoint blue pen. Everything a reader meets is a form device: ruled cells with small-caps field labels, numbered criterion rows (I1, I2, E1), lettered parts (Part A to Part E), and a signature line where the reader signs on at the close. There are no form numbers: a code the reader cannot decode is noise. A synthetic note types itself into the form and comes back as a ticked checklist with its evidence highlighted, so the product's argument (every criterion checked, every answer shown, unknown when the note is silent) is demonstrated rather than claimed.
 
 Density is that of a working document: tight ruled cells, generous only where a part opens. Depth comes from the paper sitting on the desk and from rules, never from cards floating on a canvas. The page refuses the category default for health-tech marketing: teal gradient hero, product screenshot, stat counters, logo row and feature-card grid.
 
@@ -158,7 +149,7 @@ It is light only, on purpose. The reader is at a clinic workstation under daylig
 
 **Key Characteristics:**
 - One sheet (max 1240px) of form-white paper on a pale blue-grey desk, with a hairline border and a soft paper shadow.
-- Hairline dropout-blue rules build every structure; square corners everywhere except folder tabs.
+- Hairline dropout-blue rules build every structure; square corners everywhere.
 - Navy ink for print, one ballpoint blue for every mark the screener makes and every action.
 - Verdicts carried by shape and column (tick, cross, open ring), never by colour alone.
 - Motion is pen strokes drawing in and evidence lifting off the note, once, in order.
@@ -169,9 +160,9 @@ It is light only, on purpose. The reader is at a clinic workstation under daylig
 A cool, low-chroma paper-and-ink palette with exactly one saturated voice (the pen) and three verdict hues used only as outcome text.
 
 ### Primary
-- **Ballpoint Blue** (`pen`): the screener's pen. Verdict marks, the solid Stamp, links, the "now" pointer, the Match half of the wordmark, focus rings, margin notes, the caret. If the reader can act on it or the screener wrote it, it is pen.
+- **Ballpoint Blue** (`pen`): the screener's pen. Verdict marks, the solid Stamp, links, the demo's typing caret, the Match half of the wordmark, focus rings, margin notes, the caret. If the reader can act on it or the screener wrote it, it is pen.
 - **Pressed Ballpoint** (`pen-hover`): hover state of solid Stamps and text links only.
-- **Pen Wash** (`pen-soft`): the row-scan wash while a row is being checked, hover fill on folder tabs, the replay control and off filter segments and steppers, and fold summaries (light at rest, full on hover and while open).
+- **Pen Wash** (`pen-soft`): hover fill on the demo's replay control and off filter segments and steppers, and fold summaries (light at rest, full on hover and while open).
 
 ### Secondary
 - **Highlighter Yellow** (`highlight`): the highlighter stroke over quoted phrases in the source note, and text selection. Never a fill for UI chrome.
@@ -179,12 +170,12 @@ A cool, low-chroma paper-and-ink palette with exactly one saturated voice (the p
 ### Tertiary (verdict outcomes)
 - **Chart Green** (`met`): outcome text when a row is good for the patient (an inclusion met, or an exclusion not met), and the index-freshness dot while the sync is on time.
 - **Exclusion Red** (`notmet`): outcome text when a criterion rules the patient out (an exclusion met, or an inclusion not met).
-- **Amber Unknown** (`unknown`): outcome text for Unknown, the Unknown column of the Part E example, the `unknown` FieldChip tone ("Request"), and the index-freshness dot once the sync is overdue.
+- **Amber Unknown** (`unknown`): outcome text for Unknown, the Unknown column of the Part D example, the `unknown` FieldChip tone ("Request"), and the index-freshness dot once the sync is overdue.
 
 ### Neutral
 - **Desk** (`desk`): the page ground behind the sheet, and the scrollbar track.
 - **Form White** (`paper`): the sheet itself, Stamp outline fill, verdict boxes, FieldChip value cells.
-- **Field Tint** (`field`): column-head rows, label cells, the findings conclusion row, unselected tabs, dashed aside boxes, outline-Stamp hover.
+- **Field Tint** (`field`): column-head rows, label cells, the findings conclusion row, the demo's criteria group heads and caption bar, dashed aside boxes, outline-Stamp hover.
 - **Dropout Rule** (`rule`): the default hairline. It is the global `border-color`, so every border is a form rule unless stated.
 - **Strong Rule** (`rule-strong`): structural rules: sheet edge, header block bottom, Part header rows, column-head underline, verdict-box outlines, flow connectors, scrollbar thumb.
 - **Navy Print** (`ink`): all primary type, the Part letter cell, signature and closing rules.
@@ -223,7 +214,7 @@ Row codes (I1, E1, F1) and verdict outcome lines use Archivo semibold/bold conde
 
 ## Layout
 
-The page is one sheet, centred, max 1240px, on the desk with 20px/24px desk margin from sm and 32px/40px from lg; on phones the sheet runs edge to edge with no border. Inside, structure is a ruled grid, not whitespace: the hero and both checklists split a 12-column grid 8/4 at lg (checklist left, source note right; the note stacks above the checklist below lg). Horizontal gutters are 16px, 24px from sm. Cells take 12px vertical padding. Parts are separated by 64px, 96px from sm, and each opens with a full-width Part header row.
+The page is one sheet, centred, max 1240px, on the desk with 20px/24px desk margin from sm and 32px/40px from lg; on phones the sheet runs edge to edge with no border. Inside, structure is a ruled grid, not whitespace: the hero splits a 12-column grid 8/4 at lg, and the hero demo below it splits 5/7 (the note left, the best match right; they stack below lg). Horizontal gutters are 16px, 24px from sm. Cells take 12px vertical padding. Parts are separated by 64px, 96px from sm, and each opens with a full-width Part header row.
 
 The checklist row grid is fixed: a code column (2.5rem, 3rem at lg), the criterion, three verdict columns (2.5rem, 4.5rem at lg), and at lg an evidence column; below lg the evidence wraps under the criterion. Below lg the verdict column heads are the marks themselves, because "Unknown" does not fit a 2.5rem column.
 
@@ -246,7 +237,7 @@ Flat paper on a desk. The sheet is the only lifted object, with a two-layer navy
 
 ## Shapes
 
-Square corners. Every cell, field, chip, stamp, verdict box and Part header is a right-angled ruled rectangle (0px). The single exception is the folder tab on the case-file switcher (3px top corners), because a folder tab is rounded in the world it comes from. Circles appear only as drawn marks (the Unknown ring and small ring bullets for "unknown" notes) and as the index-freshness dot.
+Square corners. Every cell, field, chip, stamp, verdict box and Part header is a right-angled ruled rectangle (0px). There are no exceptions. Circles appear only as drawn marks (the Unknown ring and small ring bullets for "unknown" notes) and as the index-freshness dot.
 
 Borders are hairline (1px) by default; Stamps take a 2px border plus the inset second rule; the closing section is bounded by 2px navy rules top and bottom, like the signature block of a printed form. Dashed borders mark asides and set-aside material ("Set aside", "Kept on file", unknown notes). Hand-drawn SVG strokes (ticks, crosses, rings, arrows, the signature) use round caps and joins, 1.8px to 2.4px at icon size.
 
@@ -279,7 +270,6 @@ The signature component, shared by the landing page and the match results: numbe
 - Each row has three verdict columns holding a 20px Form White box ruled in Strong Rule; the mark lands in exactly one box. A tick overflows its top edge like a real pen tick; a cross or ring sits centred in the box.
 - **Marks by shape:** tick (met), two-stroke cross (not met), open ring (unknown), drawn as pen strokes at 2.4px with round caps. Static marks in column heads are ink-muted and do not draw.
 - Beneath or beside each row: the quoted evidence (ink-muted) and an uppercase outcome line coloured by patient outcome.
-- On the landing page a result row closes the list: "Result" label and the result in Archivo bold pen, with a "Run check again" replay control.
 - Screen readers get the verdict as text inside the criterion; the marks are `aria-hidden`.
 
 ### Match Results
@@ -297,14 +287,11 @@ While a run is in flight on `/match` (`match.run` reports nothing until it retur
 ### History list
 `/history` lists saved runs newest first as a ruled list on the trial rows' code column: the day in pen display type over the short month in that column, then the title (Archivo bold) and a fine line with the time and trial count, and a pen arrow at the right. Each row is one link; hover fills it with Field Tint. A delete cell sits beside the link behind a vertical rule: a muted drawn trash can that darkens on Field Tint when hovered and opens a centred confirm dialog (a Form White sheet with the paper shadow over a 40% ink scrim) naming the run, with a solid Delete stamp and an outline Cancel; Cancel, Escape or a click on the scrim closes it and returns focus to the trash can. Times are in the reader's timezone (UTC, named, in the prerendered HTML). The list shows only titles; the note and trials load when a run is opened. The list is paged, 25 runs by default, with the page and size in the URL (`?page=2&size=50`, defaults left out) so refresh, back and shared links keep the page. A ruled bar under the list shows the range ("26–50 of 63") and a "Per page" select (10, 25 or 50; changing it returns to page 1), then outline Previous / Next links with pen arrows around "Page 2 of 3" when there is more than one page; at either end the dead link is a dimmed label. A page past the end redirects to the last page.
 
-### Source Note
-The synthetic patient note on ruled lines (a 1.75rem repeating Dropout Rule), captioned "Source document" and "Example · synthetic patient". Phrases the checker quotes carry a Highlighter Yellow stroke sitting low (60%) on the line, in step with their row.
+### Hero demo
+The product doing its job on one synthetic note, directly under the headline. Left, a "Patient note" field on ruled lines (a 1.75rem repeating Dropout Rule) that types itself behind a pen caret, over an outline "Find matching trials" stamp that fills solid while it is pressed. Right, "Best match": an empty prompt, then three ticked pipeline lines, then the top trial with its rank in pen, its criteria grouped "Must have" and "Must not have" (a mark box, the criterion, the quoted evidence in ink-muted, and an uppercase outcome coloured by patient outcome), and the result in Archivo bold pen. As each criterion is ticked, the phrase that proves it gets a Highlighter Yellow stroke sitting low (60%) on its line in the note. A Field Tint caption bar says "Example, sped up. Synthetic patient, illustrative trial." with a "Play again" control. The visual is hidden from assistive tech, which reads one plain-text summary instead. Only one example appears on the page (user decision, 2026-12-25: four case files were too much for a first visit).
 
 ### Margin Note
 An aside in the margin: a hand-drawn pen arrow pointing back at the content, then pen italic Archivo. For "why this matters" commentary only; one per part at most.
-
-### Case-file Tabs
-Folder tabs (3px top corners) over the case sheet. Selected tab is Form White with a Strong Rule border that merges into the sheet; unselected tabs are Field Tint, overlap by 1px, and wash to Pen Wash on hover. Arrow keys move between tabs. Switching pulls a new sheet from the folder via a view transition. Below `sm` the tabs become a ruled list, one full-width row per case file, each led by a square box that the open case fills with a pen square; arrow up and down move between rows there.
 
 ### Signature Block
 Ruled lines with labels beneath ("Screener signature", "Date") between 2px navy rules at the close, where a pen signature draws itself in as it scrolls into view. The closing Stamp and disclaimer sit above and below it.
@@ -315,11 +302,11 @@ In the hero's "Trials on file" cell: an 8px dot and "Refreshed 23 Dec, 5:00 pm A
 ### Motion grammar
 - **Pen-stroke draw:** SVG paths set `pathLength=1` and animate `stroke-dashoffset` 1 to 0 (520ms, `cubic-bezier(0.16, 1, 0.3, 1)`).
 - **Evidence lift:** opacity, 0.35rem rise, 3px blur and a left-to-right clip reveal (700ms, same ease).
-- **The checking run:** inside `.run`, each row is scanned (Pen Wash, ease-in-out over one step), the "now" pointer visits, the note phrase is highlighted (+120ms), the mark draws (+260ms, second cross stroke +420ms), the evidence lifts (+380ms), then the result lifts after the last row. Timing is driven by `--start` (500ms hero, 250ms case files), `--step` (900ms hero, 650ms case files) and `--row`. It plays once; replay remounts it.
-- **Scroll reveals:** flow connectors, the Part E example's Unknown mark and the closing signature draw on a CSS view timeline (`entry 10%` to `cover 45%`); findings rows and flow steps lift (`entry 0%` to `entry 60%`). Only where `animation-timeline: view()` is supported.
-- **Case switch:** view transition, old sheet out 220ms ease-in rising 0.5rem, new sheet in 420ms expo rising from 0.75rem.
+- **The hero demo:** plays once, when 35% of it is in view. The empty field waits 700ms, the note types at 17ms a character, the stamp is pressed for 550ms, the three pipeline lines tick 600ms apart, then the result runs. Replay restarts it from the empty field.
+- **The checking run:** adding `.run` starts it. Per row, the note phrase is highlighted (+120ms), the mark draws (+260ms, second cross stroke +420ms) and the evidence lifts (+380ms); the result lifts after the last row. Timing is driven by `--start` (200ms), `--step` (700ms; 600ms for the pipeline lines) and `--row`, and the note and the result share one clock so each phrase lights with its criterion.
+- **Scroll reveals:** flow connectors, the Part D example's Unknown mark and the closing signature draw on a CSS view timeline (`entry 10%` to `cover 45%`); findings rows and flow steps lift (`entry 0%` to `entry 60%`). Only where `animation-timeline: view()` is supported.
 - **Match wait:** the box's pen mark loops on an 8s cycle, each mark drawn on the expo ease and lifted off along its stroke (`stroke-dashoffset` 0 to -1) in 400ms on an ease-in, its opacity reaching 0 80ms before the dash leaves the path so the round cap leaves no dot. The tick starts at 0s (draw 600ms, hold 1.2s), the ring at 2.4s (draw 700ms, hold 2s), the cross at 5.8s (each stroke draws in 500ms, the second 160ms behind, hold 600ms), then the box rests empty about half a second. The line changes every 5s through the pipeline, then every 6s: the old line leaves in 220ms (fade, 0.4rem up, ease-in), the new one arrives 180ms later in 600ms expo (fade, rising 0.4rem), then one band of lighter ink (ink-muted, 2.1:1 against the ink) crosses it once, 900ms in, over 1.6s ease-in-out. The cell opens in 420ms expo (`grid-template-rows` 0fr to 1fr). Under reduced motion nothing moves: the box holds a still ring whose opacity pulses 1 to 0.55 and back every 2.4s, lines swap by opacity only (200ms out, 240ms in), and nothing sweeps or grows.
-- **Reduced motion:** every animation is gated behind `prefers-reduced-motion: no-preference`, except the match wait's opacity-only line swap and ring pulse. The marks, evidence and highlights are in their finished state by default, so no-JS, reduced motion and print all see the completed form. Smooth scroll and view transitions are switched off under `reduce`.
+- **Reduced motion:** every animation is gated behind `prefers-reduced-motion: no-preference`, except the match wait's opacity-only line swap and ring pulse. The marks, evidence and highlights are in their finished state by default, so no-JS, reduced motion and print all see the completed form; the hero demo shows its finished screening and never types. Until the client takes over, the demo's finished render is hidden (it appears after 2.5s if scripts never run). Smooth scroll is switched off under `reduce`.
 
 ## Do's and Don'ts
 
@@ -333,7 +320,7 @@ In the hero's "Trials on file" cell: an 8px dot and "Refreshed 23 Dec, 5:00 pm A
 
 ### Don't:
 - **Don't** use the category default: teal gradient hero, product screenshot, stat counters, logo row or feature-card grid.
-- **Don't** round corners, float cards or add shadows inside the sheet; the folder tab's 3px corners and the sheet's own shadow are the only exceptions.
+- **Don't** round corners, float cards or add shadows inside the sheet; the sheet's own shadow is the only exception.
 - **Don't** introduce a second saturated accent, or use verdict hues for anything but outcome text, the Unknown column, the unknown chip tone and the index-freshness dot.
 - **Don't** add dark-mode tokens; the form is a light object by decision.
 - **Don't** loop or repeat motion: the check runs once per mount, and scroll reveals are tied to the view timeline. Two exceptions report live work: the index-freshness pulse on the landing page and the match wait's pen mark (a ring pulse under reduced motion), which stops when the run ends.
