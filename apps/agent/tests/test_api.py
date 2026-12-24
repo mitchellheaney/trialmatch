@@ -1,4 +1,5 @@
 import asyncio
+import datetime
 import json
 import logging
 import re
@@ -16,10 +17,11 @@ from test_eligibility_criteria import NOTE as CHECKED_NOTE
 from test_eligibility_criteria import trial as checked_trial
 from test_note import PROFILE
 from test_note import reply as parse_reply
-from test_retrieve import index, point
+from test_retrieve import SEEN, index, point
 
 from trialmatch_agent.api import app, get_pipeline
 from trialmatch_agent.config import ScoreWeights, Settings, get_settings
+from trialmatch_agent.encoders.embedding_spec import CURRENT_SPEC
 from trialmatch_agent.encoders.trial_text import TrialText
 from trialmatch_agent.match import Pipeline, match, run_pipeline
 from trialmatch_agent.models import (
@@ -30,6 +32,7 @@ from trialmatch_agent.models import (
     Usage,
     Verdict,
 )
+from trialmatch_agent.qdrant.collection import ensure_collection, point_alias
 
 TOKEN = "test-agent-token"
 CHECK_USAGE = Usage(input_tokens=500, output_tokens=200, cache_read_input_tokens=300)
@@ -166,6 +169,42 @@ def serve(client: QdrantClient) -> Iterator[Serve]:
 def post(client: TestClient, note: str, token: str | None = TOKEN) -> httpx2.Response:
     headers = {} if token is None else {"Authorization": f"Bearer {token}"}
     return client.post("/match", json={"note": note}, headers=headers)
+
+
+def index_status(client: QdrantClient, token: str | None = TOKEN) -> httpx2.Response:
+    app.dependency_overrides[get_settings] = settings
+    app.dependency_overrides[get_pipeline] = lambda: fake_pipeline(
+        client, FakeClaude(0.0, "end_turn").client
+    )
+    headers = {} if token is None else {"Authorization": f"Bearer {token}"}
+    try:
+        return TestClient(app).get("/index-status", headers=headers)
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_index_status_is_the_newest_time_the_sync_saw_a_trial(
+    client: QdrantClient,
+) -> None:
+    later = point(QUALIFIES)
+    assert later.payload is not None
+    later.payload["last_seen_at"] = (SEEN + datetime.timedelta(days=1)).isoformat()
+    index(client, [point(FAILS_HER2), later, point(UNSURE)])
+
+    response = index_status(client)
+
+    assert response.status_code == 200
+    assert response.json() == {"refreshed_at": "2026-12-05T06:00:00Z"}
+
+
+def test_index_status_of_an_empty_index_is_null(client: QdrantClient) -> None:
+    point_alias(client, ensure_collection(client, CURRENT_SPEC).collection)
+
+    assert index_status(client).json() == {"refreshed_at": None}
+
+
+def test_index_status_needs_the_agent_token(client: QdrantClient) -> None:
+    assert index_status(client, token=None).status_code == 401
 
 
 @pytest.mark.parametrize(
