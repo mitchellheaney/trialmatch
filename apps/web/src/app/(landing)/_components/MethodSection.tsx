@@ -5,25 +5,21 @@ const FIELDS = [
     label: "Trial data",
     value: "ClinicalTrials.gov",
     detail: "Recruiting studies only, refreshed daily from the public API.",
-    status: null,
   },
   {
     label: "Ranking quality",
     value: "TREC Clinical Trials 2021 & 2022",
     detail: "Measured against NIST’s expert-graded relevance judgements.",
-    status: "Pending: no evaluation has run yet",
   },
   {
     label: "Criterion checks",
     value: "Quoted evidence on every verdict",
     detail: "Each verdict shows the line of the note it rests on.",
-    status: null,
   },
   {
     label: "Patient data",
     value: "Synthetic patients only",
     detail: "This demonstration never needs real records. Do not paste them.",
-    status: null,
   },
 ];
 
@@ -57,15 +53,6 @@ export function MethodSection() {
                 {field.value}
               </span>
               <span className="copy-body mt-1 block">{field.detail}</span>
-              {field.status ? (
-                <span className="mt-3 inline-flex items-center gap-2 border border-dashed border-unknown px-2.5 py-1 text-xs font-semibold text-unknown">
-                  <span
-                    aria-hidden="true"
-                    className="size-2 rounded-full border-2 border-unknown"
-                  />
-                  {field.status}
-                </span>
-              ) : null}
             </dd>
           </div>
         ))}
