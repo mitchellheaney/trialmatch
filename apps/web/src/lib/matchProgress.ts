@@ -56,9 +56,3 @@ export function lineAt(slot: number): string {
     ? STAGED[slot]
     : CHECKING[(slot - STAGED.length) % CHECKING.length];
 }
-
-/** Elapsed time as m:ss, such as 0:42 or 1:05. */
-export function formatElapsed(elapsedMs: number): string {
-  const seconds = Math.max(0, Math.floor(elapsedMs / 1000));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}

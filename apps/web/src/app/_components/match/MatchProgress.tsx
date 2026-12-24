@@ -4,12 +4,7 @@ import { type CSSProperties, useEffect, useState } from "react";
 
 import { MARK_PATHS } from "~/app/_components/ui/VerdictMark";
 import { cn } from "~/lib/cn";
-import {
-  OPENING_LINE,
-  formatElapsed,
-  lineAt,
-  lineSlot,
-} from "~/lib/matchProgress";
+import { OPENING_LINE, lineAt, lineSlot } from "~/lib/matchProgress";
 import type { Verdict } from "~/lib/screening";
 
 /** The marks the pen loops through; globals.css times each one. */
@@ -17,9 +12,8 @@ const LOOP: Verdict[] = ["met", "unknown", "not-met"];
 
 /**
  * The wait while a match runs: a pen marking a verdict box over and over, a
- * line about what a run does, and the real time elapsed. Mount it when the
- * run starts; `opening` holds the final line and stops the clock once the run
- * is saved. Hidden from screen readers: MatchForm announces start and finish.
+ * line about what a run does. Mount it when the run starts; `opening` holds
+ * the final line once the run is saved. Hidden from screen readers: MatchForm announces start and finish.
  */
 export function MatchProgress({ opening }: { opening: boolean }) {
   const [startedAt] = useState(() => Date.now());
@@ -31,8 +25,7 @@ export function MatchProgress({ opening }: { opening: boolean }) {
     return () => clearInterval(id);
   }, [opening]);
 
-  const elapsed = now - startedAt;
-  const slot = lineSlot(elapsed);
+  const slot = lineSlot(now - startedAt);
   // The outgoing line stays mounted under the new one so it can fade out.
   const lines = opening
     ? [
@@ -49,7 +42,7 @@ export function MatchProgress({ opening }: { opening: boolean }) {
   return (
     <div aria-hidden="true" className="match-progress">
       <div className="min-h-0 overflow-hidden">
-        <div className="mt-4 grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-x-3 border border-rule bg-paper px-3 py-3 sm:gap-x-4 sm:px-4">
+        <div className="mt-4 grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-x-3 border border-rule bg-paper px-3 py-3 sm:gap-x-4 sm:px-4">
           <PenMark done={opening} />
           <div className="min-w-0">
             <div className="grid min-h-[3.3em] text-[0.9375rem] leading-[1.65] font-medium text-ink sm:min-h-0">
@@ -66,11 +59,6 @@ export function MatchProgress({ opening }: { opening: boolean }) {
                 </p>
               ))}
             </div>
-            <p className="copy-fine mt-0.5">
-              <span className="font-display font-semibold text-ink [font-stretch:88%]">
-                {formatElapsed(elapsed)}
-              </span>
-            </p>
           </div>
         </div>
       </div>
