@@ -32,7 +32,8 @@ profile (Claude), retrieve candidate trials (hybrid search in Qdrant), rerank
 them (MedCPT on the Modal `Encoders` class), judge each criterion of the top
 ten (Claude) and score them. It returns the trials best first, with each
 criterion's verdict, plus the run's `run_id`, `timings_ms` per step and summed
-token `usage`. Synthetic or TREC notes only.
+token `usage`, and a `patient` summary (`age_months`, `sex`, `conditions`) the
+web app uses to title a saved run. Synthetic or TREC notes only.
 
 Every call needs `AGENT_TOKEN` as a bearer token (401 otherwise). A run that
 takes longer than `MATCH_TIMEOUT_SECONDS` (default 90) returns 504, an empty

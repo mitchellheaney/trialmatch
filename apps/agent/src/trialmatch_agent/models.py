@@ -236,12 +236,23 @@ class TrialMatch(BaseModel):
     verdicts: list[CriterionVerdict]
 
 
+class PatientSummary(BaseModel):
+    """Who the note describes, so the web app can title a saved run."""
+
+    model_config = ConfigDict(frozen=True)
+
+    age_months: int | None
+    sex: PatientSex | None
+    conditions: list[str]
+
+
 class MatchResponse(BaseModel):
     """The result of one match run, returned by POST /match."""
 
     model_config = ConfigDict(frozen=True)
 
     run_id: uuid.UUID
+    patient: PatientSummary
     trials: list[TrialMatch]
     timings_ms: dict[str, float]
     usage: Usage
