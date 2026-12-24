@@ -258,6 +258,7 @@ The page's only button shape: a rubber-stamped box.
 - **Hover / Focus / Active:** solid deepens to Pressed Ballpoint; outline fills with Field Tint; 150ms ease-out on background, transform and shadow; pressing nudges it down 1px. Focus is the global 2px pen outline, offset 4px.
 - **Secondary action:** a pen text link with a 1px underline at 0.2em offset ("See four example screenings", "I already have an account"), never a second stamp.
 - The closing Stamp has the disclaimer printed beneath it; the hero Stamp relies on the footer's full disclaimer.
+- **Google sign-in is not a Stamp.** When a Google client ID is configured, `/login` and `/signup` show Google's own rendered button (outline, large, rectangular, "Continue with Google", 200 to 400px wide). Google's branding rules forbid restyling it, so it stays as Google draws it; without a client ID it falls back to an outline Button with the Google mark.
 
 ### Chips (FieldChip)
 A fact set as a filled-in form field.
