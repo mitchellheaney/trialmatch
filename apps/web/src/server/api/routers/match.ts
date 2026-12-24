@@ -3,11 +3,20 @@ import { z } from "zod";
 
 import { matchTitle } from "~/lib/matchTitle";
 import { MAX_NOTE_CHARS } from "~/lib/patientNote";
-import { runMatch } from "~/server/agent";
+import { runMatch, warmAgent } from "~/server/agent";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { checkRateLimit } from "~/server/rateLimit";
 
 export const matchRouter = createTRPCRouter({
+  /**
+   * Start the agent's GPU while the user writes a note, so their run skips
+   * the cold start. Fire and forget: a rate-limited call does nothing.
+   */
+  warm: protectedProcedure.mutation(async ({ ctx }) => {
+    if (await checkRateLimit(ctx.db, ctx.user.id, "warm_gpu")) {
+      await warmAgent();
+    }
+  }),
   /**
    * Rank trials for a patient note and save the run, note included, to the
    * user's history, returning its id. Rate limited to 10 per hour per user.
