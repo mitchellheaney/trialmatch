@@ -36,7 +36,7 @@ export function ReplayButton() {
     <button
       type="button"
       onClick={replay}
-      className="field-label inline-flex items-center gap-1.5 px-2 py-1 text-pen transition-colors hover:bg-pen-soft"
+      className="field-label inline-flex items-center gap-1.5 px-2 py-1 text-pen transition-colors hover:bg-pen-soft pointer-coarse:min-h-11"
     >
       <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5">
         <path
