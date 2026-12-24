@@ -281,7 +281,7 @@ The signature component, shared by the landing page and the match results: numbe
 
 ### Match Results
 The ranked trials of a saved run at `/history/<id>`, opened by a Part header. A run from `/match` is saved and opened there, so a refresh keeps it.
-- Above the results, a closed "Patient note" fold holds the note the run searched as plain body text, line breaks kept, with no caption or ruled lines.
+- Above the results, a closed "Patient note" fold holds the note the run searched as a quotation: Archivo medium italic in ink (its italic is loaded; Public Sans has none) behind a hanging pen opening quote, line breaks kept.
 - A filter toolbar sits under the Part header, set apart as chrome: a navy Filter cell with a drawn funnel in the rank column, a desk-tinted band closed by a 2px navy rule, the trial verdicts as one joined segmented control (sentence case with counts, filled pen with a check when on, paper when off, never verdict hues or marks), a min score field with − and + steps of 0.05 from Any to 1.00, and "Showing X of N" with Reset while a filter is set. Filtering hides trials but keeps their original ranks.
 - Each trial is a ruled row, not a card: the rank in pen in a cell that runs the row's full height, the title, then the VerdictBadge and FieldChips for the study link and score.
 - Its checklist sits in a `Fold` (a native `<details>`) in the content column beside the rank, so an open checklist reads as inside its trial. The summary counts the criteria in favour, ruling out and open, and every trial starts closed.
