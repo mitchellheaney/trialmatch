@@ -60,8 +60,8 @@ NIST's expert-graded TREC Clinical Trials 2021/2022 benchmarks, not asserted.
   eligibility; only synthetic (Synthea) and TREC benchmark patients, never real
   patient data.
 - Disclaimer: on the marketing landing page the disclaimer lives in the footer
-  and next to every primary CTA (user decision, 2026-11-27). App screens keep
-  the persistent banner.
+  and beside the closing CTA (user decision, 2026-12-24; it was also beside
+  the hero CTA before). App screens keep the persistent banner.
 - Primary CTA: sign up, then the matcher at `/match`.
 
 ## Brand Commitments
