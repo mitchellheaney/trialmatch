@@ -171,7 +171,7 @@ A cool, low-chroma paper-and-ink palette with exactly one saturated voice (the p
 ### Primary
 - **Ballpoint Blue** (`pen`): the screener's pen. Verdict marks, the solid Stamp, links, the "now" pointer, the Match half of the wordmark, focus rings, margin notes, the caret. If the reader can act on it or the screener wrote it, it is pen.
 - **Pressed Ballpoint** (`pen-hover`): hover state of solid Stamps and text links only.
-- **Pen Wash** (`pen-soft`): the row-scan wash while a row is being checked, hover fill on folder tabs, the replay control and filter boxes, and fold summaries (light at rest, full on hover and while open).
+- **Pen Wash** (`pen-soft`): the row-scan wash while a row is being checked, hover fill on folder tabs, the replay control and off filter segments and steppers, and fold summaries (light at rest, full on hover and while open).
 
 ### Secondary
 - **Highlighter Yellow** (`highlight`): the highlighter stroke over quoted phrases in the source note, and text selection. Never a fill for UI chrome.
@@ -282,7 +282,7 @@ The signature component, shared by the landing page and the match results: numbe
 ### Match Results
 The ranked trials of a saved run at `/history/<id>`, opened by a Part header. A run from `/match` is saved and opened there, so a refresh keeps it.
 - Above the results, a closed fold holds the patient note the run searched, as a source document on ruled lines with its line breaks kept.
-- A filter strip sits under the Part header on the rank column: a ticked box per trial verdict (Meets, Unknown, Excluded) with its count, dashed when switched off, a minimum score from 0 to 1, "Showing X of N" and Reset while a filter is set. Filtering hides trials but keeps their original ranks.
+- A filter toolbar sits under the Part header, set apart as chrome: a navy Filter cell with a drawn funnel in the rank column, a desk-tinted band closed by a 2px navy rule, the trial verdicts as one joined segmented control (sentence case with counts, filled pen with a check when on, paper when off, never verdict hues or marks), a min score field with − and + steps of 0.05 from Any to 1.00, and "Showing X of N" with Reset while a filter is set. Filtering hides trials but keeps their original ranks.
 - Each trial is a ruled row, not a card: the rank in pen in a cell that runs the row's full height, the title, then the VerdictBadge and FieldChips for the study link and score.
 - Its checklist sits in a `Fold` (a native `<details>`) in the content column beside the rank, so an open checklist reads as inside its trial. The summary counts the criteria in favour, ruling out and open, and every trial starts closed.
 - Folds are secondary controls: the summary rests on a light Pen Wash in muted print, with a pen chevron, and deepens to full Pen Wash with ink text on hover and while open.
