@@ -1,8 +1,8 @@
 import { cn } from "~/lib/cn";
 
 /**
- * Fine print, printed beside every primary action as the guardrails require.
- * Labelled so it reads as the form's small print, not as body copy.
+ * Fine print beside the app's actions and the landing page's closing call
+ * to action. Labelled so it reads as small print, not as body copy.
  */
 export function Disclaimer({ className }: { className?: string }) {
   return (
