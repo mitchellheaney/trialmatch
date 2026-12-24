@@ -128,12 +128,14 @@
 }
 
 /*
- * Scroll-driven pen strokes for the flow diagram connectors. Without support
+ * Scroll-driven pen strokes: the flow diagram connectors and the Unknown
+ * example's ring, drawn as they scroll into view. Without support
  * (or with reduced motion) the lines are simply drawn.
  */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    [data-scroll-ink] {
+    [data-scroll-ink],
+    [data-scroll-mark] path {
       stroke-dasharray: 1;
       animation: ink-draw linear both;
       animation-timeline: view();
@@ -178,3 +180,4 @@
     animation: none;
   }
 }
+
