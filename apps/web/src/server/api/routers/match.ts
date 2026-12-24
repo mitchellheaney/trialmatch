@@ -1,13 +1,17 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { matchTitle } from "~/lib/matchTitle";
 import { MAX_NOTE_CHARS } from "~/lib/patientNote";
 import { runMatch } from "~/server/agent";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { checkRateLimit } from "~/server/rateLimit";
 
 export const matchRouter = createTRPCRouter({
-  /** Rank trials for a patient note. Rate limited to 10 per hour per user. */
+  /**
+   * Rank trials for a patient note and save the run, note included, to the
+   * user's history, returning its id. Rate limited to 10 per hour per user.
+   */
   run: protectedProcedure
     .input(z.object({ note: z.string().trim().min(1).max(MAX_NOTE_CHARS) }))
     .mutation(async ({ ctx, input }) => {
@@ -18,6 +22,18 @@ export const matchRouter = createTRPCRouter({
             "You've used all 10 match runs for this hour. Try again later.",
         });
       }
-      return runMatch(input.note);
+      const { runId, patient, trials } = await runMatch(input.note);
+      return ctx.db
+        .insertInto("matchRuns")
+        .values({
+          userId: ctx.user.id,
+          agentRunId: runId,
+          title: matchTitle(patient),
+          note: input.note,
+          // node-postgres sends a JS array as a Postgres array, not JSON.
+          trials: JSON.stringify(trials),
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
     }),
 });

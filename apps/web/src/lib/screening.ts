@@ -10,6 +10,13 @@ export type Effect = "favours" | "rules-out" | "open";
 /** The overall verdict for one trial. */
 export type TrialVerdict = "eligible" | "excluded" | "unknown";
 
+/** The word printed for a trial's overall verdict, on its badge and filter. */
+export const TRIAL_VERDICT_LABELS: Record<TrialVerdict, string> = {
+  eligible: "Meets",
+  excluded: "Excluded",
+  unknown: "Unknown",
+};
+
 type JudgedCriterion = { kind: CriterionKind; verdict: Verdict };
 
 /**

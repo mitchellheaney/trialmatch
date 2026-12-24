@@ -2,26 +2,21 @@ import type { ComponentProps } from "react";
 
 import { VerdictMark } from "~/app/_components/ui/VerdictMark";
 import { cn } from "~/lib/cn";
-import type { TrialVerdict, Verdict } from "~/lib/screening";
+import {
+  TRIAL_VERDICT_LABELS,
+  type TrialVerdict,
+  type Verdict,
+} from "~/lib/screening";
 
-const styles: Record<
-  TrialVerdict,
-  { box: string; mark: Verdict; label: string }
-> = {
-  eligible: {
-    box: "border-met bg-met-soft text-met",
-    mark: "met",
-    label: "Meets",
-  },
+const styles: Record<TrialVerdict, { box: string; mark: Verdict }> = {
+  eligible: { box: "border-met bg-met-soft text-met", mark: "met" },
   excluded: {
     box: "border-notmet bg-notmet-soft text-notmet",
     mark: "not-met",
-    label: "Excluded",
   },
   unknown: {
     box: "border-unknown bg-unknown-soft text-unknown",
     mark: "unknown",
-    label: "Unknown",
   },
 };
 
@@ -50,7 +45,7 @@ export function VerdictBadge({
         animate={false}
         className="size-3.5 text-current"
       />
-      {style.label}
+      {TRIAL_VERDICT_LABELS[verdict]}
     </span>
   );
 }

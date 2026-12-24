@@ -1,5 +1,6 @@
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import {
+  CamelCasePlugin,
   DummyDriver,
   Kysely,
   PostgresAdapter,
@@ -27,6 +28,11 @@ const USER = { id: "user-1", email: "ada@example.com" };
 /** The agent's JSON for one trial with a criterion from each section. */
 const AGENT_RESPONSE = {
   run_id: "11c46942-e4b7-41a6-86dc-6077259589ff",
+  patient: {
+    age_months: 58 * 12 + 3,
+    sex: "FEMALE",
+    conditions: ["HER2-positive breast cancer"],
+  },
   trials: [
     {
       trial: { nct_id: "NCT07299825", title: "A HER2 trial", status: "x" },
@@ -80,17 +86,35 @@ const AGENT_RESPONSE = {
   usage: { input_tokens: 1 },
 };
 
+const SAVED_ID = "5b0e3c1f-8f0a-4d7e-9c55-2f7d0b6f9a10";
+
 const agent = vi.fn<typeof fetch>();
 const rateLimitCalls: (readonly unknown[])[] = [];
+const savedRows: Record<string, unknown>[] = [];
 let allowed = true;
 
-/** Postgres stand-in that records and answers check_rate_limit calls. */
-class RateLimitDriver extends DummyDriver {
+/** The row an `insert into "match_runs" (...) values (...)` query writes. */
+function rowOf(sql: string, parameters: readonly unknown[]) {
+  const columns = /\(([^)]*)\) values/.exec(sql)![1]!.split(", ");
+  return Object.fromEntries(
+    columns.map((column, i) => [column.replaceAll('"', ""), parameters[i]]),
+  );
+}
+
+/** Postgres stand-in that answers check_rate_limit and records saved runs. */
+class FakeDriver extends DummyDriver {
   override async acquireConnection() {
     const connection = await super.acquireConnection();
-    connection.executeQuery = async (query) => {
-      rateLimitCalls.push(query.parameters);
-      return { rows: [{ allowed } as never] };
+    connection.executeQuery = async ({ sql, parameters }) => {
+      if (sql.includes("check_rate_limit")) {
+        rateLimitCalls.push(parameters);
+        return { rows: [{ allowed } as never] };
+      }
+      if (sql.startsWith('insert into "match_runs"')) {
+        savedRows.push(rowOf(sql, parameters));
+        return { rows: [{ id: SAVED_ID } as never] };
+      }
+      throw new Error(`unexpected query: ${sql}`);
     };
     return connection;
   }
@@ -100,10 +124,11 @@ const context = {
   db: new Kysely<DB>({
     dialect: {
       createAdapter: () => new PostgresAdapter(),
-      createDriver: () => new RateLimitDriver(),
+      createDriver: () => new FakeDriver(),
       createIntrospector: (db) => new PostgresIntrospector(db),
       createQueryCompiler: () => new PostgresQueryCompiler(),
     },
+    plugins: [new CamelCasePlugin()],
   }),
   user: USER,
   headers: new Headers(),
@@ -124,6 +149,7 @@ beforeEach(() => {
   log.mockReset();
   logError.mockReset();
   rateLimitCalls.length = 0;
+  savedRows.length = 0;
   allowed = true;
 });
 
@@ -143,57 +169,69 @@ describe("match.run", () => {
     expect(rateLimitCalls).toEqual([[USER.id, "match"]]);
   });
 
-  it("returns ranked trials with each criterion joined to its verdict", async () => {
-    expect(await caller.match.run({ note: NOTE })).toEqual({
-      runId: "11c46942-e4b7-41a6-86dc-6077259589ff",
-      trials: [
-        {
-          nctId: "NCT07299825",
-          title: "A HER2 trial",
-          score: 0.53,
-          criteria: [
-            {
-              code: "C1",
-              kind: "unknown",
-              text: "Able to travel",
-              verdict: "unknown",
-              quote: null,
-              rationale: "The note does not mention travel.",
-            },
-            {
-              code: "I1",
-              kind: "inclusion",
-              text: "Adult",
-              verdict: "met",
-              quote: "58-year-old",
-              rationale: "58 is over 18.",
-            },
-            {
-              code: "E1",
-              kind: "exclusion",
-              text: "HER2-positive disease",
-              verdict: "met",
-              quote: "HER2-positive breast cancer",
-              rationale: "The note states HER2-positive disease.",
-            },
-            {
-              code: "I2",
-              kind: "inclusion",
-              text: "Male",
-              verdict: "not-met",
-              quote: "woman",
-              rationale: "The patient is a woman.",
-            },
-          ],
-        },
-        {
-          nctId: "NCT07610720",
-          title: "A second trial",
-          score: -9.5,
-          criteria: [],
-        },
-      ],
+  it("returns the id of the run it saved", async () => {
+    expect(await caller.match.run({ note: NOTE })).toEqual({ id: SAVED_ID });
+  });
+
+  it("saves the run for the caller with the trimmed note and a composed title", async () => {
+    await caller.match.run({ note: `  ${NOTE}\n` });
+
+    expect(savedRows).toHaveLength(1);
+    const { trials, ...row } = savedRows[0]!;
+    expect(row).toEqual({
+      user_id: USER.id,
+      agent_run_id: "11c46942-e4b7-41a6-86dc-6077259589ff",
+      title: "58-year-old woman with HER2-positive breast cancer",
+      note: NOTE,
     });
+    expect(logged()).not.toContain(NOTE);
+    expect(JSON.parse(trials as string)).toEqual([
+      {
+        nctId: "NCT07299825",
+        title: "A HER2 trial",
+        score: 0.53,
+        criteria: [
+          {
+            code: "C1",
+            kind: "unknown",
+            text: "Able to travel",
+            verdict: "unknown",
+            quote: null,
+            rationale: "The note does not mention travel.",
+          },
+          {
+            code: "I1",
+            kind: "inclusion",
+            text: "Adult",
+            verdict: "met",
+            quote: "58-year-old",
+            rationale: "58 is over 18.",
+          },
+          {
+            code: "E1",
+            kind: "exclusion",
+            text: "HER2-positive disease",
+            verdict: "met",
+            quote: "HER2-positive breast cancer",
+            rationale: "The note states HER2-positive disease.",
+          },
+          {
+            code: "I2",
+            kind: "inclusion",
+            text: "Male",
+            verdict: "not-met",
+            quote: "woman",
+            rationale: "The patient is a woman.",
+          },
+        ],
+      },
+      {
+        nctId: "NCT07610720",
+        title: "A second trial",
+        score: -9.5,
+        criteria: [],
+      },
+    ]);
   });
 
   it("rejects a signed-out caller before any paid work", async () => {
@@ -211,6 +249,7 @@ describe("match.run", () => {
       code: "TOO_MANY_REQUESTS",
     });
     expect(agent).not.toHaveBeenCalled();
+    expect(savedRows).toEqual([]);
   });
 
   it.each([
@@ -245,6 +284,7 @@ describe("match.run", () => {
     expect(logged()).toContain(`status ${status}`);
     expect(logged()).not.toContain(NOTE);
     expect(logged()).not.toContain(AGENT_TOKEN);
+    expect(savedRows).toEqual([]);
   });
 
   it("reports an unreachable agent as BAD_GATEWAY", async () => {
@@ -296,6 +336,10 @@ describe("match.run", () => {
   it.each([
     ["not JSON", new Response(`<html>${NOTE}</html>`)],
     ["the wrong shape", Response.json({ trials: [{ note: NOTE }] })],
+    [
+      "missing the patient",
+      Response.json({ ...AGENT_RESPONSE, patient: undefined }),
+    ],
   ])(
     "tells the browser nothing about a response that is %s",
     async (_, response) => {
