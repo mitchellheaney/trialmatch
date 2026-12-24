@@ -277,7 +277,7 @@ def journey_match(run: Run) -> None:
     run.main.get_by_role("button", name="Find matching trials").click()
     expect(run.main.get_by_role("button", name="Finding trials…")).to_be_disabled()
     expect(note).not_to_be_editable()
-    expect(run.main.get_by_role("status")).to_contain_text("about a minute")
+    expect(run.main.get_by_role("status")).to_contain_text("Finding trials.")
     run.step("match running")
 
     heading = run.main.get_by_role("heading", level=2)
@@ -307,7 +307,8 @@ def journey_match(run: Run) -> None:
     verdicts = checklist.get_by_text(re.compile(r"Verdict: (Met|Not met|Unknown)\."))
     assert verdicts.count() == checklist.locator("ol > li").count() > 0, verdicts.count()
     run.step("ranked trials with verdicts")
-    row = run.sql(f"select r.action, r.count from private.rate_limits r join auth.users u on u.id = r.user_id where u.email = '{email}'")
+    # Opening /match also records a warm_gpu wake, so read the match row alone.
+    row = run.sql(f"select r.action, r.count from private.rate_limits r join auth.users u on u.id = r.user_id where u.email = '{email}' and r.action = 'match'")
     assert row == "match | 1", row
     run.note("private.rate_limits", row)
 
