@@ -25,7 +25,7 @@ export default function MatchPage() {
         title="Find trials for a patient"
         lead="Paste the patient's note. TrialMatch ranks recruiting trials and checks every eligibility criterion against it."
       />
-      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[1fr_auto]">
+      <div className="grid flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_20rem]">
         <Suspense fallback={<MatchSkeleton />}>
           <Matcher />
         </Suspense>

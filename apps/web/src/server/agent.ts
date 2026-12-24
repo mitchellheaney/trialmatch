@@ -72,12 +72,44 @@ const rankedTrial = z
     return { nctId: trial.nct_id, title: trial.title, score, criteria: judged };
   });
 
-const matchResponse = z
-  .object({ run_id: z.string(), trials: z.array(rankedTrial) })
-  .transform(({ run_id, trials }) => ({ runId: run_id, trials }));
+const SEX = { FEMALE: "female", MALE: "male", OTHER: "other" } as const;
 
-/** One match run: the trials the agent ranked, best first. */
+/** Who the agent read the note as describing, in our own shape. */
+const patientFacts = z
+  .object({
+    age_months: z.int().nonnegative().nullable(),
+    sex: z
+      .enum(["FEMALE", "MALE", "OTHER"])
+      .transform((sex) => SEX[sex])
+      .nullable(),
+    conditions: z.array(z.string()),
+  })
+  .transform(({ age_months, sex, conditions }) => ({
+    ageMonths: age_months,
+    sex,
+    conditions,
+  }));
+
+const matchResponse = z
+  .object({
+    run_id: z.uuid(),
+    patient: patientFacts,
+    trials: z.array(rankedTrial),
+  })
+  .transform(({ run_id, patient, trials }) => ({
+    runId: run_id,
+    patient,
+    trials,
+  }));
+
+/** One match run: the patient as the agent read them, and the trials it ranked, best first. */
 export type MatchResult = z.output<typeof matchResponse>;
+
+/** The patient facts a run's title is composed from. */
+export type PatientFacts = MatchResult["patient"];
+
+/** One ranked trial, each criterion joined to its verdict. */
+export type RankedTrial = MatchResult["trials"][number];
 
 const FAILURES = {
   rejectedNote: {

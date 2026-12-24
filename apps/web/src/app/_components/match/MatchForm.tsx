@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import type { FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { type FormEvent, useTransition } from "react";
 
-import { MatchResults } from "~/app/_components/match/MatchResults";
 import { Button } from "~/app/_components/ui/Button";
 import { Disclaimer } from "~/app/_components/ui/Disclaimer";
 import { FormMessage } from "~/app/_components/ui/FormMessage";
@@ -28,12 +28,21 @@ function errorText({ message, data }: MatchError) {
 }
 
 /**
- * The note form and, once a run succeeds, its ranked trials. Renders two
- * cells of the page's grid, so the results can span the full sheet.
+ * The note form. A successful run is saved, and the form opens it at
+ * /history/<id>, staying busy until that page has loaded.
  */
 export function MatchForm() {
   const trpc = useTRPC();
-  const run = useMutation(trpc.match.run.mutationOptions());
+  const router = useRouter();
+  const [opening, startOpening] = useTransition();
+  const run = useMutation(
+    trpc.match.run.mutationOptions({
+      onSuccess: ({ id }) => startOpening(() => router.push(`/history/${id}`)),
+    }),
+  );
+  // Not `isSuccess`: Next.js keeps this page mounted after you leave it, so
+  // a finished run must not leave the form locked when you come back.
+  const busy = run.isPending || opening;
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,40 +51,38 @@ export function MatchForm() {
   }
 
   return (
-    <>
-      <form
-        onSubmit={onSubmit}
-        className="flex flex-col gap-4 px-4 py-8 sm:px-6 sm:py-10 lg:border-r lg:border-rule"
-      >
-        <div className="flex items-baseline justify-between gap-3">
-          <Label htmlFor="patient-note">Source document · patient note</Label>
-          <span className="field-label">Synthetic patients only</span>
-        </div>
-        <Textarea
-          id="patient-note"
-          name="note"
-          rows={12}
-          required
-          readOnly={run.isPending}
-          className="read-only:bg-field read-only:text-ink-muted"
-          placeholder="e.g. 58-year-old woman, stage IIIB non-small cell lung cancer, EGFR and ALK negative. Progressed after carboplatin/pemetrexed. No immunotherapy to date."
-        />
-        {run.isError && (
-          <FormMessage tone="error">{errorText(run.error)}</FormMessage>
-        )}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Button type="submit" disabled={run.isPending}>
-            {run.isPending ? "Finding trials…" : "Find matching trials"}
-          </Button>
-          {/* Always mounted, so screen readers announce the text when it appears. */}
-          <p role="status" className="copy-body">
-            {run.isPending &&
-              "Checking trials against the note. This usually takes about a minute."}
-          </p>
-        </div>
-        <Disclaimer />
-      </form>
-      {run.isSuccess && <MatchResults result={run.data} />}
-    </>
+    <form
+      onSubmit={onSubmit}
+      className="flex flex-col gap-4 px-4 py-8 sm:px-6 sm:py-10 lg:border-r lg:border-rule"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <Label htmlFor="patient-note">Source document · patient note</Label>
+        <span className="field-label">Synthetic patients only</span>
+      </div>
+      <Textarea
+        id="patient-note"
+        name="note"
+        rows={12}
+        required
+        readOnly={busy}
+        className="read-only:bg-field read-only:text-ink-muted"
+        placeholder="e.g. 58-year-old woman, stage IIIB non-small cell lung cancer, EGFR and ALK negative. Progressed after carboplatin/pemetrexed. No immunotherapy to date."
+      />
+      {run.isError && (
+        <FormMessage tone="error">{errorText(run.error)}</FormMessage>
+      )}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Button type="submit" disabled={busy}>
+          {busy ? "Finding trials…" : "Find matching trials"}
+        </Button>
+        {/* Always mounted, so screen readers announce the text when it appears. */}
+        <p role="status" className="copy-body">
+          {run.isPending &&
+            "Checking trials against the note. This usually takes about a minute."}
+          {opening && "Saved to your history. Opening the ranked trials…"}
+        </p>
+      </div>
+      <Disclaimer />
+    </form>
   );
 }

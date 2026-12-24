@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { ReactNode } from "react";
 
 import { cn } from "~/lib/cn";
 
@@ -10,15 +10,12 @@ import { cn } from "~/lib/cn";
 export function PartHeader({
   part,
   id,
-  headingRef,
   children,
   aside,
   className,
 }: {
   part?: string;
   id?: string;
-  /** Pass a ref to move focus to the heading from code. */
-  headingRef?: Ref<HTMLHeadingElement>;
   children: ReactNode;
   aside?: ReactNode;
   className?: string;
@@ -38,8 +35,6 @@ export function PartHeader({
       </span>
       <h2
         id={id}
-        ref={headingRef}
-        tabIndex={headingRef ? -1 : undefined}
         className="display px-4 py-4 text-3xl sm:px-6 sm:text-4xl lg:text-5xl"
       >
         {children}

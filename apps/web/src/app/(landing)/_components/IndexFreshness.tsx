@@ -2,12 +2,21 @@
 
 import { useSyncExternalStore } from "react";
 
+import { LocalTime } from "~/app/_components/ui/LocalTime";
 import { cn } from "~/lib/cn";
 
 // The sync runs daily at 06:00 UTC; a day and a half allows for one slow run.
 const STALE_AFTER_MS = 36 * 60 * 60 * 1000;
 
 const noSubscription = () => () => {};
+
+const SHOWN_AS: Intl.DateTimeFormatOptions = {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZoneName: "short",
+};
 
 /**
  * When the trial index was last refreshed, in the reader's own timezone,
@@ -16,21 +25,11 @@ const noSubscription = () => () => {};
  * the reader's timezone and clock are only known in the browser.
  */
 export function IndexFreshness({ refreshedAt }: { refreshedAt: string }) {
-  const at = new Date(refreshedAt);
   const fresh = useSyncExternalStore(
     noSubscription,
-    () => Date.now() - at.getTime() < STALE_AFTER_MS,
+    () => Date.now() - Date.parse(refreshedAt) < STALE_AFTER_MS,
     () => null,
   );
-  const inBrowser = fresh !== null;
-  const shown = new Intl.DateTimeFormat(inBrowser ? undefined : "en-GB", {
-    day: "numeric",
-    month: "short",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: inBrowser ? undefined : "UTC",
-    timeZoneName: "short",
-  }).format(at);
 
   return (
     <span className="mt-1.5 flex items-center gap-2 text-sm font-normal text-ink-muted">
@@ -45,7 +44,7 @@ export function IndexFreshness({ refreshedAt }: { refreshedAt: string }) {
       />
       <span>
         {fresh === false ? "Last refreshed" : "Refreshed"}{" "}
-        <time dateTime={refreshedAt}>{shown}</time>
+        <LocalTime dateTime={refreshedAt} format={SHOWN_AS} />
       </span>
     </span>
   );

@@ -8,9 +8,7 @@ import {
   trialVerdict,
   type Verdict,
 } from "~/lib/screening";
-import type { RouterOutputs } from "~/trpc/react";
-
-type RankedTrial = RouterOutputs["match"]["run"]["trials"][number];
+import type { RankedTrial } from "~/server/agent";
 
 const OUTCOMES: Record<CriterionKind, Record<Verdict, string>> = {
   inclusion: {

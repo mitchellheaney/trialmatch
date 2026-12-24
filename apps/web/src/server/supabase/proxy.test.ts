@@ -45,6 +45,16 @@ describe("updateSession", () => {
     );
   });
 
+  it("sends a signed-out user from a saved run to /login with ?next=", async () => {
+    signIn(false);
+    const res = await updateSession(
+      request("/history/0b6f1a52-63a4-4a8e-9a39-0f2d8f5a9c11"),
+    );
+    expect(res.headers.get("location")).toBe(
+      "http://app.test/login?next=%2Fhistory%2F0b6f1a52-63a4-4a8e-9a39-0f2d8f5a9c11",
+    );
+  });
+
   it("lets a signed-out user open /login", async () => {
     signIn(false);
     const res = await updateSession(request("/login"));
@@ -78,7 +88,7 @@ describe("updateSession", () => {
     expect(res.headers.get("location")).toBe("http://app.test/match");
   });
 
-  it.each(["/account", "/match"])(
+  it.each(["/account", "/history", "/match"])(
     "lets a signed-in user open %s",
     async (path) => {
       signIn(true);
