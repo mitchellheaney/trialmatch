@@ -40,6 +40,16 @@ function errorText({ message, data }: MatchError) {
   }
 }
 
+/** Scrolls the run's progress into view when it appears, on short screens. */
+function revealOnMount(element: HTMLDivElement | null) {
+  if (!element) return;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  element.scrollIntoView({
+    block: "nearest",
+    behavior: reduce ? "auto" : "smooth",
+  });
+}
+
 /**
  * The note form. A successful run is saved, and the form opens it at
  * /history/<id>, staying busy until that page has loaded.
@@ -80,9 +90,13 @@ export function MatchForm() {
       onSubmit={onSubmit}
       className="flex flex-col gap-4 px-4 py-8 sm:px-6 sm:py-10 lg:border-r lg:border-rule"
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <Label htmlFor="patient-note">Source document · patient note</Label>
-        <span className="field-label">Synthetic patients only</span>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <Label htmlFor="patient-note" className="whitespace-nowrap">
+          Source document · patient note
+        </Label>
+        <span className="field-label whitespace-nowrap">
+          Synthetic patients only
+        </span>
       </div>
       <Textarea
         ref={noteField}
@@ -93,7 +107,9 @@ export function MatchForm() {
         rows={12}
         required
         readOnly={busy}
-        className="read-only:bg-field read-only:text-ink-muted"
+        // Seven lines on phones, so the button and the progress below it
+        // stay on screen.
+        className="read-only:bg-field read-only:text-ink-muted max-sm:h-[13.5rem]"
         placeholder={`e.g. ${EXAMPLE_NOTE}`}
       />
       {run.isError && (
@@ -109,13 +125,17 @@ export function MatchForm() {
             <button
               type="button"
               onClick={fillExample}
-              className="text-sm font-semibold text-pen underline decoration-1 underline-offset-[0.2em] hover:text-pen-hover"
+              className="text-sm font-semibold text-pen underline decoration-1 underline-offset-[0.2em] hover:text-pen-hover pointer-coarse:min-h-11"
             >
               Use an example note
             </button>
           )}
         </div>
-        {busy && <MatchProgress opening={opening} />}
+        {busy && (
+          <div ref={revealOnMount}>
+            <MatchProgress opening={opening} />
+          </div>
+        )}
       </div>
       {/* Always mounted, so screen readers announce the text when it changes. */}
       <p role="status" className="sr-only">

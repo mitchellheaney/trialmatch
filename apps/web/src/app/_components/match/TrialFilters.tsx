@@ -64,11 +64,11 @@ export function TrialFilters({
     <div
       role="group"
       aria-label="Filter trials"
-      className="grid grid-cols-[3.5rem_minmax(0,1fr)] border-b-2 border-ink bg-desk sm:grid-cols-[4.5rem_minmax(0,1fr)]"
+      className="grid border-b-2 border-ink bg-desk sm:grid-cols-[4.5rem_minmax(0,1fr)]"
     >
       <div
         aria-hidden="true"
-        className="flex flex-col items-center justify-center gap-1 border-r border-rule-strong bg-ink py-3 text-paper"
+        className="hidden flex-col items-center justify-center gap-1 border-r border-rule-strong bg-ink py-3 text-paper sm:flex"
       >
         <FunnelIcon className="size-5" />
         <span className="font-display text-[0.6875rem] font-semibold tracking-[0.08em] uppercase [font-stretch:88%]">
@@ -90,7 +90,7 @@ export function TrialFilters({
                 aria-pressed={on}
                 onClick={() => toggle(verdict)}
                 className={cn(
-                  "relative inline-flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 px-1.5 text-sm font-medium transition-colors duration-150 ease-out focus-visible:z-10 sm:flex-none sm:gap-1.5 sm:px-3",
+                  "relative inline-flex h-9 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 px-1.5 text-sm font-medium transition-colors duration-150 ease-out focus-visible:z-10 sm:flex-none sm:gap-1.5 sm:px-3 pointer-coarse:h-11",
                   i > 0 && "border-l border-rule-strong",
                   on
                     ? "bg-pen text-paper hover:bg-pen-hover"
@@ -120,7 +120,7 @@ export function TrialFilters({
           >
             Min score
           </label>
-          <div className="flex h-9 border border-rule-strong bg-paper transition-colors focus-within:border-pen hover:border-ink-muted">
+          <div className="flex h-9 border border-rule-strong bg-paper transition-colors focus-within:border-pen hover:border-ink-muted pointer-coarse:h-11">
             <StepButton
               label="Lower min score"
               disabled={minScore === null}
@@ -141,7 +141,7 @@ export function TrialFilters({
                 onChange({ ...draft, minScore: event.target.value })
               }
               onBlur={() => setMinScore(minScore)}
-              className="w-16 [appearance:textfield] border-x border-rule bg-paper text-center text-[0.9375rem] text-ink tabular-nums placeholder:text-ink-muted focus-visible:shadow-[inset_0_-2px_0_var(--pen)] focus-visible:outline-none [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              className="w-16 [appearance:textfield] border-x border-rule bg-paper text-center text-base text-ink tabular-nums placeholder:text-ink-muted focus-visible:shadow-[inset_0_-2px_0_var(--pen)] focus-visible:outline-none sm:text-[0.9375rem] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
             <StepButton
               label="Raise min score"
@@ -185,7 +185,7 @@ function StepButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="relative grid w-9 cursor-pointer place-items-center text-pen transition-colors hover:bg-pen-soft focus-visible:z-10 disabled:cursor-not-allowed disabled:text-rule disabled:hover:bg-transparent"
+      className="relative grid w-9 cursor-pointer place-items-center text-pen transition-colors hover:bg-pen-soft focus-visible:z-10 disabled:cursor-not-allowed disabled:text-rule disabled:hover:bg-transparent pointer-coarse:w-11"
     >
       <svg
         viewBox="0 0 24 24"
