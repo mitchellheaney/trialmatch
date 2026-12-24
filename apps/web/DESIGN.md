@@ -269,7 +269,7 @@ A fact set as a filled-in form field.
 A form part's header row: the part letter (A to F) in its own Navy Print cell (3.5rem wide, 4.5rem from sm; Archivo bold 1.5rem, `wdth` 80, white), the headline beside it, and an optional aside cell at the right from sm. Strong Rules above and below. Every section opens with one.
 
 ### Form Header
-The sheet's header block: wordmark ("Trial" in ink, "Match" in pen, Archivo extrabold `wdth` 85), then navigation cells divided by rules. Nav items are 0.875rem medium; hover fills the cell with Field Tint and turns the text pen. Below lg only the wordmark, "Sign in" (from sm) and the outline Stamp remain.
+The sheet's header block: wordmark ("Trial" in ink, "Match" in pen, Archivo extrabold `wdth` 85), then navigation cells divided by rules. Nav items are 0.875rem medium; hover fills the cell with Field Tint and turns the text pen. Below lg only the wordmark, "Sign in" (from sm) and the outline Stamp remain. In the app, signed-in users get the main nav ("Find trials", "History") directly right of the wordmark, a flexible gap, then the account cells (email from md, "Log out") at the right; the current page's cell turns pen with a 3px pen bar over the header's bottom rule.
 
 ### Checklist and Verdict Marks
 The signature component, shared by the landing page and the match results: numbered inclusion (I1), exclusion (E1) and unlabelled (C1) rows under a Field Tint column-head row.
@@ -280,10 +280,13 @@ The signature component, shared by the landing page and the match results: numbe
 - Screen readers get the verdict as text inside the criterion; the marks are `aria-hidden`.
 
 ### Match Results
-The ranked trials under the `/match` form, opened by a Part header that takes focus when a run arrives.
+The ranked trials of a saved run at `/history/<id>`, opened by a Part header. A run from `/match` is saved and opened there, so a refresh keeps it.
 - Each trial is a ruled row, not a card: the rank in pen in its own cell, the title, then the VerdictBadge and FieldChips for the study link and score.
 - Its checklist sits in a native `<details>` whose summary counts the criteria in favour, ruling out and open. Only the top trial starts open.
 - The checklist is static here: nothing in the app draws in.
+
+### History list
+`/history` lists saved runs newest first as a ruled list on the trial rows' code column: the day in pen display type over the short month in that column, then the title (Archivo bold) and a fine line with the time and trial count, and a pen arrow at the right. Each row is one link; hover fills it with Field Tint. Times are in the reader's timezone (UTC, named, in the prerendered HTML). The note is never stored, so a saved run shows only its trials.
 
 ### Source Note
 The synthetic patient note on ruled lines (a 1.75rem repeating Dropout Rule), captioned "Source document" and "Example · synthetic patient". Phrases the checker quotes carry a Highlighter Yellow stroke sitting low (60%) on the line, in step with their row.

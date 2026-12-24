@@ -39,8 +39,9 @@ layout:
   and example content in `(landing)/_content`. Fully static: no session,
   cookies or tRPC. Design context: `PRODUCT.md` (root) and
   `apps/web/DESIGN.md` (covers both groups).
-- `src/app/(app)/`: everything else (`/match`, `/login`, `/signup`,
-  `/account`, `/auth/*`), with the app layout (disclaimer banner, header, tRPC
+- `src/app/(app)/`: everything else (`/match`, `/history`,
+  `/history/<id>`, `/login`, `/signup`, `/account`, `/auth/*`), with the
+  app layout (disclaimer banner, header, tRPC
   provider) and `src/styles/globals.css`.
 
 Both groups share one visual system ("The Screening Form"): tokens and copy
@@ -152,17 +153,17 @@ src/
   proxy.ts               session refresh + redirects for protected pages
   app/(landing)/         marketing landing page at `/` (own root layout)
   app/(app)/             app routes (own root layout with banner + header)
-  app/_components/       app components (ui/, auth/, account/, match/)
+  app/_components/       app components (ui/, nav/, auth/, account/, match/, history/)
   server/
     api/trpc.ts          context (db, user) and publicProcedure / protectedProcedure
-    api/root.ts          registers routers from api/routers/
+    api/root.ts          registers routers from api/routers/ (match, history, profile)
     db/index.ts          Kysely client; db/types.ts is generated (pnpm db:types)
     auth.ts              getCurrentUser / requireUser
     rateLimit.ts         checkRateLimit (calls private.check_rate_limit)
     agent.ts             runMatch (POST /match on apps/agent, parsed with zod)
     supabase/            server-side Supabase clients (auth only)
   trpc/                  react.tsx (useTRPC, provider), server.tsx (trpc, prefetch, HydrateClient)
-  lib/                   client-safe helpers (cn, safeNext, screening, supabase/client)
+  lib/                   client-safe helpers (cn, safeNext, screening, matchTitle, supabase/client)
   styles/                tokens.css (shared theme), globals.css (app), landing.css, fonts.ts
 ```
 
