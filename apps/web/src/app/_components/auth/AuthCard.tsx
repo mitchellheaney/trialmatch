@@ -6,24 +6,21 @@ import { MarginNote } from "~/app/_components/ui/MarginNote";
 import { PageHeader } from "~/app/_components/ui/PageHeader";
 
 /**
- * The sheet for sign-in, sign-up and auth errors: a form header, the fields
+ * The sheet for sign-in, sign-up and auth errors: a page header, the fields
  * on the left, and a side column of what the account is for.
  */
 export function AuthCard({
-  form,
   title,
   description,
   children,
 }: {
-  /** Form number shown in the header, e.g. "TM-02". */
-  form: string;
   title: string;
   description: string;
   children: ReactNode;
 }) {
   return (
     <main className="flex flex-1 flex-col">
-      <PageHeader form={form} title={title} lead={description} />
+      <PageHeader title={title} lead={description} />
       <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="px-4 py-8 sm:px-6 sm:py-10 lg:border-r lg:border-rule">
           <div className="max-w-md">{children}</div>

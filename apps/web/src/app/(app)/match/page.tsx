@@ -22,7 +22,6 @@ export default function MatchPage() {
   return (
     <main className="flex flex-1 flex-col">
       <PageHeader
-        form="TM-01"
         title="Find trials for a patient"
         lead="Paste the patient's note. TrialMatch ranks recruiting trials and checks every eligibility criterion against it."
       />

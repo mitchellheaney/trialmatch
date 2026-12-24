@@ -8,7 +8,6 @@ export const metadata: Metadata = { title: "Sign-in problem · TrialMatch" };
 export default function AuthErrorPage() {
   return (
     <AuthCard
-      form="TM-00"
       title="That link didn't work"
       description="Sign-in and confirmation links expire and can only be used once."
     >
