@@ -262,7 +262,7 @@ def journey_guards(run: Run) -> None:
 
 
 def journey_match(run: Run) -> None:
-    """Makes one paid agent call."""
+    """Makes one paid agent call, or none when the note is cached."""
     p = run.page
     email = run.seed_known_user("Verify Match")
     run.log_in(email)

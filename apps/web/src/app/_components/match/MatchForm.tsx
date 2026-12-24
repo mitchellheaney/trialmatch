@@ -2,7 +2,13 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useTransition } from "react";
+import {
+  type FormEvent,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 
 import { MatchProgress } from "~/app/_components/match/MatchProgress";
 import { Button } from "~/app/_components/ui/Button";
@@ -10,7 +16,7 @@ import { Disclaimer } from "~/app/_components/ui/Disclaimer";
 import { FormMessage } from "~/app/_components/ui/FormMessage";
 import { Label } from "~/app/_components/ui/Label";
 import { Textarea } from "~/app/_components/ui/Textarea";
-import { MAX_NOTE_CHARS } from "~/lib/patientNote";
+import { EXAMPLE_NOTE, MAX_NOTE_CHARS } from "~/lib/patientNote";
 import { useTRPC } from "~/trpc/react";
 
 // The GPU idles down 5 minutes after its last call. Next keeps /match mounted
@@ -42,6 +48,8 @@ export function MatchForm() {
   const trpc = useTRPC();
   const router = useRouter();
   const [opening, startOpening] = useTransition();
+  const [note, setNote] = useState("");
+  const noteField = useRef<HTMLTextAreaElement>(null);
   const run = useMutation(
     trpc.match.run.mutationOptions({
       onSuccess: ({ id }) => startOpening(() => router.push(`/history/${id}`)),
@@ -59,8 +67,12 @@ export function MatchForm() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    run.mutate({ note: String(form.get("note") ?? "") });
+    run.mutate({ note });
+  }
+
+  function fillExample() {
+    setNote(EXAMPLE_NOTE);
+    noteField.current?.focus();
   }
 
   return (
@@ -73,21 +85,36 @@ export function MatchForm() {
         <span className="field-label">Synthetic patients only</span>
       </div>
       <Textarea
+        ref={noteField}
         id="patient-note"
         name="note"
+        value={note}
+        onChange={(event) => setNote(event.target.value)}
         rows={12}
         required
         readOnly={busy}
         className="read-only:bg-field read-only:text-ink-muted"
-        placeholder="e.g. 58-year-old woman, stage IIIB non-small cell lung cancer, EGFR and ALK negative. Progressed after carboplatin/pemetrexed. No immunotherapy to date."
+        placeholder={`e.g. ${EXAMPLE_NOTE}`}
       />
       {run.isError && (
         <FormMessage tone="error">{errorText(run.error)}</FormMessage>
       )}
       <div>
-        <Button type="submit" disabled={busy}>
-          {busy ? "Finding trials…" : "Find matching trials"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <Button type="submit" disabled={busy}>
+            {busy ? "Finding trials…" : "Find matching trials"}
+          </Button>
+          {/* Only while empty, so it never overwrites a note being written. */}
+          {!note && (
+            <button
+              type="button"
+              onClick={fillExample}
+              className="text-sm font-semibold text-pen underline decoration-1 underline-offset-[0.2em] hover:text-pen-hover"
+            >
+              Use an example note
+            </button>
+          )}
+        </div>
         {busy && <MatchProgress opening={opening} />}
       </div>
       {/* Always mounted, so screen readers announce the text when it changes. */}

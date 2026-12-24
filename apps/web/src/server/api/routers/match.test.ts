@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import {
   CamelCasePlugin,
@@ -16,6 +18,7 @@ const AGENT_TOKEN = "agent-token-for-tests";
 vi.mock("~/env", () => ({
   env: { AGENT_URL: "https://agent.test/", AGENT_TOKEN },
 }));
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 // Loading the router builds the real clients; the tests pass their own context.
 vi.mock("~/server/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("~/server/db", () => ({ db: null }));
@@ -87,11 +90,33 @@ const AGENT_RESPONSE = {
 };
 
 const SAVED_ID = "5b0e3c1f-8f0a-4d7e-9c55-2f7d0b6f9a10";
+const HOUR_MS = 60 * 60 * 1000;
 
+type CacheEntry = {
+  agentRunId: unknown;
+  title: unknown;
+  trials: unknown;
+  createdAt: Date;
+};
+
+/** The agent's /match and /warm endpoints; /index-status answers apart. */
 const agent = vi.fn<typeof fetch>();
 const rateLimitCalls: (readonly unknown[])[] = [];
 const savedRows: Record<string, unknown>[] = [];
+/** private.match_cache, keyed by note_sha256. */
+const cache = new Map<string, CacheEntry>();
 let allowed = true;
+let cacheBroken = false;
+let refreshedAt: string | null = null;
+
+function sha256(text: string) {
+  return createHash("sha256").update(text).digest("hex");
+}
+
+/** Make the cached run for `note` look `ageMs` old. */
+function age(note: string, ageMs: number) {
+  cache.get(sha256(note))!.createdAt = new Date(Date.now() - ageMs);
+}
 
 /** The row an `insert into "match_runs" (...) values (...)` query writes. */
 function rowOf(sql: string, parameters: readonly unknown[]) {
@@ -113,6 +138,26 @@ class FakeDriver extends DummyDriver {
       if (sql.startsWith('insert into "match_runs"')) {
         savedRows.push(rowOf(sql, parameters));
         return { rows: [{ id: SAVED_ID } as never] };
+      }
+      if (sql.includes("private.match_cache")) {
+        if (cacheBroken) {
+          throw new Error('relation "private.match_cache" does not exist');
+        }
+        if (sql.trimStart().startsWith("select")) {
+          const [key, validAfter] = parameters as [string, Date];
+          const entry = cache.get(key);
+          return {
+            rows: entry && entry.createdAt > validAfter ? [entry as never] : [],
+          };
+        }
+        const [key, agentRunId, title, trials] = parameters as string[];
+        cache.set(key!, {
+          agentRunId,
+          title,
+          trials: JSON.parse(trials!),
+          createdAt: new Date(),
+        });
+        return { rows: [] };
       }
       throw new Error(`unexpected query: ${sql}`);
     };
@@ -143,14 +188,22 @@ function logged() {
 }
 
 beforeEach(() => {
-  vi.stubGlobal("fetch", agent);
+  vi.stubGlobal("fetch", (input: string, init?: RequestInit) =>
+    input.endsWith("/index-status")
+      ? Promise.resolve(Response.json({ refreshed_at: refreshedAt }))
+      : agent(input, init),
+  );
   agent.mockReset();
-  agent.mockResolvedValue(Response.json(AGENT_RESPONSE));
+  // A fresh body per call: a test may run more than one match.
+  agent.mockImplementation(async () => Response.json(AGENT_RESPONSE));
   log.mockReset();
   logError.mockReset();
   rateLimitCalls.length = 0;
   savedRows.length = 0;
+  cache.clear();
   allowed = true;
+  cacheBroken = false;
+  refreshedAt = null;
 });
 
 afterEach(() => vi.unstubAllGlobals());
@@ -364,6 +417,156 @@ describe("match.run", () => {
       expect(logged()).not.toContain(NOTE);
     },
   );
+});
+
+describe("match.run with a repeated note", () => {
+  const otherCaller = createCaller({
+    ...context,
+    user: { id: "user-2", email: "grace@example.com" },
+  });
+
+  /** Forget the first run's calls, keeping what it cached. */
+  function clearCalls() {
+    agent.mockClear();
+    rateLimitCalls.length = 0;
+    savedRows.length = 0;
+  }
+
+  it("caches a fresh run under the note's hash, without the note", async () => {
+    await caller.match.run({ note: `  ${NOTE}\n` });
+
+    expect(agent).toHaveBeenCalledOnce();
+    expect([...cache.keys()]).toEqual([sha256(NOTE)]);
+    const entry = cache.get(sha256(NOTE))!;
+    expect(entry.agentRunId).toBe(AGENT_RESPONSE.run_id);
+    expect(entry.title).toBe(
+      "58-year-old woman with HER2-positive breast cancer",
+    );
+    expect(JSON.stringify(entry)).not.toContain(NOTE);
+  });
+
+  it("reuses another user's run, without the agent, in the caller's history", async () => {
+    await otherCaller.match.run({ note: NOTE });
+    const [first] = savedRows;
+    clearCalls();
+
+    expect(await caller.match.run({ note: `${NOTE}\n` })).toEqual({
+      id: SAVED_ID,
+    });
+
+    expect(agent).not.toHaveBeenCalled();
+    expect(rateLimitCalls).toEqual([[USER.id, "match"]]);
+    expect(savedRows).toEqual([
+      {
+        user_id: USER.id,
+        agent_run_id: AGENT_RESPONSE.run_id,
+        title: first!.title,
+        note: NOTE,
+        trials: first!.trials,
+      },
+    ]);
+  });
+
+  it("counts a reused run against the rate limit", async () => {
+    await caller.match.run({ note: NOTE });
+    clearCalls();
+    allowed = false;
+
+    await expect(caller.match.run({ note: NOTE })).rejects.toMatchObject({
+      code: "TOO_MANY_REQUESTS",
+    });
+    expect(savedRows).toEqual([]);
+  });
+
+  it("runs a new note without waiting on the index refresh time", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", (input: string, init?: RequestInit) => {
+      asked.push(new URL(input).pathname);
+      return agent(input, init);
+    });
+
+    await caller.match.run({ note: NOTE });
+
+    expect(asked).toEqual(["/match"]);
+  });
+
+  it("does not reuse the run of a different note", async () => {
+    await caller.match.run({ note: NOTE });
+    clearCalls();
+
+    await caller.match.run({ note: `${NOTE} No prior chemotherapy.` });
+
+    expect(agent).toHaveBeenCalledOnce();
+    expect(rateLimitCalls).toEqual([[USER.id, "match"]]);
+  });
+
+  it.each([
+    ["is 23 hours old", 23 * HOUR_MS, null, false],
+    ["is over 24 hours old", 25 * HOUR_MS, null, true],
+    ["predates the index refresh", 2 * HOUR_MS, 1 * HOUR_MS, true],
+    ["follows the index refresh", 1 * HOUR_MS, 2 * HOUR_MS, false],
+  ])(
+    "a cached run that %s is rerun: %s",
+    async (_, ageMs, refreshedAgoMs, rerun) => {
+      await caller.match.run({ note: NOTE });
+      age(NOTE, ageMs);
+      refreshedAt =
+        refreshedAgoMs === null
+          ? null
+          : new Date(Date.now() - refreshedAgoMs).toISOString();
+      clearCalls();
+
+      await caller.match.run({ note: NOTE });
+
+      expect(agent).toHaveBeenCalledTimes(rerun ? 1 : 0);
+    },
+  );
+
+  it("refreshes a stale entry with the new run", async () => {
+    await caller.match.run({ note: NOTE });
+    age(NOTE, 25 * HOUR_MS);
+    clearCalls();
+
+    await caller.match.run({ note: NOTE });
+    clearCalls();
+    await caller.match.run({ note: NOTE });
+
+    expect(agent).not.toHaveBeenCalled();
+  });
+
+  it("still runs and saves the match when the cache table fails", async () => {
+    cacheBroken = true;
+
+    await expect(caller.match.run({ note: NOTE })).resolves.toEqual({
+      id: SAVED_ID,
+    });
+
+    expect(agent).toHaveBeenCalledOnce();
+    expect(savedRows).toHaveLength(1);
+    expect(logged()).toContain("cache lookup failed");
+    expect(logged()).toContain("cache save failed");
+    expect(logged()).not.toContain(NOTE);
+    expect(logged()).not.toContain(sha256(NOTE));
+  });
+
+  it("still saves the match when only the cache save fails", async () => {
+    await caller.match.run({ note: NOTE });
+    age(NOTE, 25 * HOUR_MS);
+    clearCalls();
+    // Fail on the save alone: the lookup already ran (a miss).
+    agent.mockImplementation(async () => {
+      cacheBroken = true;
+      return Response.json(AGENT_RESPONSE);
+    });
+
+    await expect(caller.match.run({ note: NOTE })).resolves.toEqual({
+      id: SAVED_ID,
+    });
+    expect(savedRows).toHaveLength(1);
+    expect(logged()).not.toContain("cache lookup failed");
+    expect(logged()).toContain("cache save failed");
+    expect(logged()).not.toContain(NOTE);
+  });
 });
 
 describe("match.warm", () => {
