@@ -36,9 +36,11 @@ layout:
 
 - `src/app/(landing)/`: the landing page at `/`. Its own layout and
   stylesheet (`src/styles/landing.css`), components in `(landing)/_components`
-  and example content in `(landing)/_content`. Fully static: no session,
-  cookies or tRPC. Design context: `PRODUCT.md` (root) and
-  `apps/web/DESIGN.md` (covers both groups).
+  and example content in `(landing)/_content`. Fully static: the server
+  never reads the session, cookies or tRPC. The header's account cells
+  read the stored session in the browser, for display only. Design
+  context: `PRODUCT.md` (root) and `apps/web/DESIGN.md` (covers both
+  groups).
 - `src/app/(app)/`: everything else (`/match`, `/history`,
   `/history/<id>`, `/login`, `/signup`, `/account`, `/auth/*`), with the
   app layout (disclaimer banner, header, tRPC

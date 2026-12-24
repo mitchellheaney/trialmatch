@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Stamp } from "~/app/_components/ui/Stamp";
+import { AccountCells } from "~/app/(landing)/_components/AccountCells";
 
 const NAV = [
   { href: "#how-it-works", label: "How it works" },
@@ -7,10 +6,10 @@ const NAV = [
   { href: "#method", label: "Method" },
 ];
 
-/** The sheet's header block: wordmark and navigation cells. */
+/** The sheet's header block: wordmark, navigation cells and account cells. */
 export function FormHeader() {
   return (
-    <header className="grid grid-cols-[1fr_auto] border-b border-rule-strong lg:grid-cols-[1fr_repeat(3,auto)_auto_auto]">
+    <header className="grid grid-cols-[1fr_auto] border-b border-rule-strong lg:grid-cols-[1fr_repeat(3,auto)_auto]">
       <a
         href="#top"
         aria-label="TrialMatch, back to top"
@@ -29,17 +28,7 @@ export function FormHeader() {
           </a>
         ))}
       </nav>
-      <Link
-        href="/login"
-        className="hidden items-center border-l border-rule px-5 text-sm font-medium transition-colors hover:bg-field hover:text-pen sm:flex"
-      >
-        Sign in
-      </Link>
-      <div className="flex items-center border-l border-rule px-3 sm:px-4">
-        <Stamp href="/signup?next=/match" variant="outline">
-          Sign up
-        </Stamp>
-      </div>
+      <AccountCells />
     </header>
   );
 }
