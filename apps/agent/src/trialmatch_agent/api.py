@@ -14,7 +14,7 @@ from functools import cache
 from typing import Annotated
 
 from anthropic import AsyncAnthropic
-from fastapi import Depends, FastAPI, HTTPException, status
+from fastapi import Depends, FastAPI, HTTPException, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
@@ -73,10 +73,16 @@ def require_token(
 
 
 @cache
+def get_encoders() -> RemoteEncoders:
+    """The handle to Modal's GPU Encoders class, shared by every request."""
+    return RemoteEncoders()
+
+
+@cache
 def get_pipeline() -> Pipeline:
     """The pipeline's clients, built on first use and shared by every request."""
     settings = get_settings()
-    encoders = RemoteEncoders()
+    encoders = get_encoders()
     return Pipeline(
         claude=AsyncAnthropic(api_key=settings.anthropic_api_key.get_secret_value()),
         qdrant=make_qdrant_client(settings),
@@ -99,6 +105,19 @@ def index_status(
 ) -> IndexStatus:
     """When the daily sync last refreshed the trial index, for the landing page."""
     return IndexStatus(refreshed_at=last_refreshed(pipeline.qdrant))
+
+
+@app.post(
+    "/warm",
+    dependencies=[Depends(require_token)],
+    status_code=status.HTTP_202_ACCEPTED,
+    response_class=Response,
+)
+async def post_warm(
+    encoders: Annotated[RemoteEncoders, Depends(get_encoders)],
+) -> None:
+    """Start the GPU before the user's match, so the match skips the cold start."""
+    await encoders.warm()
 
 
 @app.post("/match", dependencies=[Depends(require_token)])

@@ -52,6 +52,13 @@ minus 10 if any exclusion is met or any inclusion is not met, minus 0.01 per
 unknown verdict. Override the weights with `SCORE_WEIGHTS` as JSON, for
 example `SCORE_WEIGHTS='{"unknown_penalty": 0.02}'`.
 
+## Warm
+
+`POST /warm` (same bearer token) returns 202 at once and starts an `Encoders`
+GPU container in the background, so a match that follows skips the T4 cold
+start (about 38 s). The web app calls it when a user opens `/match`. An idle
+container stays up for 5 minutes (`scaledown_window` in `modal_app.py`).
+
 ## Index status
 
 `GET /index-status` (same bearer token) returns `{"refreshed_at": ...}`: the
