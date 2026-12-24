@@ -2,108 +2,125 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
+import {
+  type MouseEvent,
+  type SyntheticEvent,
+  useEffect,
+  useId,
+  useRef,
+  useTransition,
+} from "react";
 
-import { cn } from "~/lib/cn";
+import { Button } from "~/app/_components/ui/Button";
+import { FormMessage } from "~/app/_components/ui/FormMessage";
 import { useTRPC } from "~/trpc/react";
 
 /**
  * The delete cell at the end of a history row: a quiet trash button that
- * asks "Delete?" inline before it removes the saved run.
+ * opens a centred confirm dialog before it removes the saved run.
  */
 export function DeleteRunButton({ id, title }: { id: string; title: string }) {
   const trpc = useTRPC();
   const router = useRouter();
-  const [confirming, setConfirming] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const trashRef = useRef<HTMLButtonElement>(null);
-  const confirmRef = useRef<HTMLButtonElement>(null);
-  const hasConfirmed = useRef(false);
-
-  // Focus follows the swap: to Delete when asked, back to the trash on cancel.
-  useEffect(() => {
-    if (confirming) confirmRef.current?.focus();
-    else if (hasConfirmed.current) trashRef.current?.focus();
-    hasConfirmed.current ||= confirming;
-  }, [confirming]);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const headingId = useId();
+  const descriptionId = useId();
+  const [refreshing, startRefresh] = useTransition();
 
   const remove = useMutation(
     trpc.history.remove.mutationOptions({
       // The list is a Server Component; refreshing re-renders it without the run.
-      onSuccess: () => router.refresh(),
+      onSuccess: () => startRefresh(() => router.refresh()),
     }),
   );
-  // Success keeps "Deleting…" up until the refreshed list unmounts this row.
-  const busy = remove.isPending || remove.isSuccess;
+  const busy = remove.isPending || refreshing;
 
-  function cancel() {
-    if (busy) return;
+  // Normally the refreshed list unmounts this row; close only if it survives.
+  useEffect(() => {
+    if (remove.isSuccess && !refreshing) dialogRef.current?.close();
+  }, [remove.isSuccess, refreshing]);
+
+  function open() {
     remove.reset();
-    setConfirming(false);
+    dialogRef.current?.showModal();
+    // React does not emit the autofocus attribute that showModal() reads.
+    cancelRef.current?.focus();
   }
 
-  function onKeyDown(event: KeyboardEvent) {
-    if (event.key === "Escape") cancel();
+  function close() {
+    if (!busy) dialogRef.current?.close();
   }
 
-  if (!confirming) {
-    return (
-      <div className="flex border-l border-rule">
-        <button
-          ref={trashRef}
-          type="button"
-          aria-label={`Delete search: ${title}`}
-          onClick={() => setConfirming(true)}
-          className="flex w-12 cursor-pointer items-center justify-center text-ink-muted -outline-offset-2 transition-colors hover:bg-field hover:text-ink focus-visible:text-ink sm:w-16"
-        >
-          <TrashIcon />
-        </button>
-      </div>
-    );
+  function onCancel(event: SyntheticEvent) {
+    if (busy) event.preventDefault();
+  }
+
+  function onBackdropClick(event: MouseEvent<HTMLDialogElement>) {
+    if (event.target === event.currentTarget) close();
   }
 
   return (
-    <div
-      role="group"
-      aria-label={`Delete search: ${title}`}
-      onKeyDown={onKeyDown}
-      className="flex w-24 flex-col items-stretch justify-center gap-0.5 border-l border-rule bg-field px-1.5 py-2 sm:w-auto sm:flex-row sm:items-center sm:gap-1 sm:px-3"
-    >
-      <span
-        role={remove.isError ? "alert" : undefined}
-        className={cn(
-          "field-label px-2 py-1 text-center sm:text-left",
-          remove.isError ? "text-notmet" : "text-ink",
-        )}
-      >
-        {remove.isError ? "Couldn't delete" : "Delete?"}
-      </span>
+    <div className="flex border-l border-rule">
       <button
-        ref={confirmRef}
+        ref={trashRef}
         type="button"
-        disabled={busy}
-        onClick={() => remove.mutate({ id })}
-        className={actionClasses("text-pen hover:bg-pen-soft")}
+        aria-label={`Delete search: ${title}`}
+        aria-haspopup="dialog"
+        onClick={open}
+        className="flex w-12 cursor-pointer items-center justify-center text-ink-muted -outline-offset-2 transition-colors hover:bg-field hover:text-ink focus-visible:text-ink sm:w-16"
       >
-        {busy ? "Deleting…" : remove.isError ? "Retry" : "Delete"}
+        <TrashIcon />
       </button>
-      <button
-        type="button"
-        disabled={busy}
-        onClick={cancel}
-        className={actionClasses(
-          "text-ink-muted hover:bg-paper hover:text-ink",
-        )}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby={headingId}
+        aria-describedby={descriptionId}
+        onCancel={onCancel}
+        onClose={() => trashRef.current?.focus()}
+        onClick={onBackdropClick}
+        className="m-auto w-[calc(100%-2rem)] max-w-md border border-rule-strong bg-paper p-0 text-ink shadow-[0_2px_4px_-2px_oklch(0.25_0.055_262/0.12),0_24px_60px_-24px_oklch(0.25_0.055_262/0.28)] backdrop:bg-ink/40"
       >
-        Cancel
-      </button>
+        <div className="flex flex-col gap-5 p-5 sm:p-7">
+          <div className="flex flex-col gap-3">
+            <h2 id={headingId} className="display text-3xl text-ink">
+              Delete this search?
+            </h2>
+            <p className="font-display text-lg leading-snug font-bold text-pretty wrap-break-word text-ink [font-stretch:85%]">
+              &ldquo;{title}&rdquo;
+            </p>
+            <p id={descriptionId} className="copy-body">
+              Its note and ranked trials will be removed. This can&rsquo;t be
+              undone.
+            </p>
+          </div>
+          {remove.isError && (
+            <FormMessage tone="error">
+              Couldn&rsquo;t delete this search. Try again.
+            </FormMessage>
+          )}
+          <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+            <Button
+              ref={cancelRef}
+              variant="outline"
+              disabled={busy}
+              onClick={close}
+              className="w-full sm:w-auto"
+            >
+              Cancel
+            </Button>
+            <Button
+              disabled={busy}
+              onClick={() => remove.mutate({ id })}
+              className="w-full sm:w-auto"
+            >
+              {busy ? "Deleting…" : "Delete"}
+            </Button>
+          </div>
+        </div>
+      </dialog>
     </div>
-  );
-}
-
-function actionClasses(tone: string) {
-  return cn(
-    "field-label cursor-pointer px-2 py-1.5 transition-colors disabled:cursor-default disabled:opacity-45",
-    tone,
   );
 }
 
