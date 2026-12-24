@@ -1,9 +1,11 @@
 import { CheckRun, ReplayButton } from "~/app/(landing)/_components/CheckRun";
 import { Checklist } from "~/app/_components/ui/Checklist";
 import { MarginNote } from "~/app/_components/ui/MarginNote";
+import { IndexFreshness } from "~/app/(landing)/_components/IndexFreshness";
 import { SourceNote } from "~/app/(landing)/_components/SourceNote";
 import { Stamp } from "~/app/_components/ui/Stamp";
 import { heroCase } from "~/app/(landing)/_content/cases";
+import { indexRefreshedAt } from "~/server/agent";
 
 const HEADER_FIELDS = [
   {
@@ -19,7 +21,9 @@ const HEADER_FIELDS = [
  * Part A. The first viewport: headline, the one-line offer and the primary
  * action, then the sheet filling itself in against a synthetic note.
  */
-export function HeroSheet() {
+export async function HeroSheet() {
+  const refreshedAt = await indexRefreshedAt();
+
   return (
     <section aria-labelledby="hero-title">
       <div className="grid border-b border-rule-strong lg:grid-cols-12">
@@ -68,6 +72,9 @@ export function HeroSheet() {
                     >
                       [{field.source}]
                     </a>
+                  ) : null}
+                  {i === 0 && refreshedAt ? (
+                    <IndexFreshness refreshedAt={refreshedAt} />
                   ) : null}
                 </dd>
               </div>
