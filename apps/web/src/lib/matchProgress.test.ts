@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   OPENING_LINE,
   PROGRESS_LINES,
-  expectation,
   formatElapsed,
   lineAt,
   lineSlot,
@@ -65,17 +64,6 @@ describe("the progress line", () => {
       expect(line.length).toBeLessThanOrEqual(50);
     },
   );
-});
-
-describe("expectation", () => {
-  it.each([
-    [0, "Usually about a minute"],
-    [74_999, "Usually about a minute"],
-    [75_000, "Taking longer than usual"],
-    [110_000, "Taking longer than usual"],
-  ])("after %i ms says %j", (ms, text) => {
-    expect(expectation(ms)).toBe(text);
-  });
 });
 
 describe("formatElapsed", () => {

@@ -6,7 +6,6 @@ import { MARK_PATHS } from "~/app/_components/ui/VerdictMark";
 import { cn } from "~/lib/cn";
 import {
   OPENING_LINE,
-  expectation,
   formatElapsed,
   lineAt,
   lineSlot,
@@ -71,12 +70,6 @@ export function MatchProgress({ opening }: { opening: boolean }) {
               <span className="font-display font-semibold text-ink [font-stretch:88%]">
                 {formatElapsed(elapsed)}
               </span>
-              {!opening && (
-                <>
-                  <span className="mx-1.5">·</span>
-                  {expectation(elapsed)}
-                </>
-              )}
             </p>
           </div>
         </div>

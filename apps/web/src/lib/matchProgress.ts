@@ -12,9 +12,6 @@ export const STAGE_MS = 5_000;
 /** How long each criterion-check line stays up, so repeats need a slow run. */
 export const CHECK_MS = 6_000;
 
-/** After this, the expectation line stops promising "about a minute". */
-export const SLOW_AFTER_MS = 75_000;
-
 /** Shown once, in order: parse the note, retrieve, rerank. */
 const STAGED = [
   "Reading the note for age, sex and conditions",
@@ -58,13 +55,6 @@ export function lineAt(slot: number): string {
   return slot < STAGED.length
     ? STAGED[slot]
     : CHECKING[(slot - STAGED.length) % CHECKING.length];
-}
-
-/** The note under the line: a calm estimate, honest once the run runs long. */
-export function expectation(elapsedMs: number): string {
-  return elapsedMs < SLOW_AFTER_MS
-    ? "Usually about a minute"
-    : "Taking longer than usual";
 }
 
 /** Elapsed time as m:ss, such as 0:42 or 1:05. */
