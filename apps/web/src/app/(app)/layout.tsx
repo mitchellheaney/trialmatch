@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { UserMenu } from "~/app/_components/auth/UserMenu";
+import { HeaderNav } from "~/app/_components/nav/HeaderNav";
 import { archivo, publicSans } from "~/styles/fonts";
 import { TRPCReactProvider } from "~/trpc/react";
 
@@ -40,17 +40,16 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </div>
         <div className="flex flex-1 flex-col sm:px-5 sm:py-6 lg:px-8 lg:py-10">
           <div className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col border-rule-strong bg-paper shadow-[0_2px_4px_-2px_oklch(0.25_0.055_262/0.12),0_24px_60px_-24px_oklch(0.25_0.055_262/0.28)] sm:border">
-            <header className="grid grid-cols-[auto_1fr_auto] border-b border-rule-strong">
+            <header className="grid grid-cols-[auto_minmax(0,1fr)] border-b border-rule-strong">
               <Link
                 href="/"
-                className="flex items-center px-4 py-3 font-display text-xl font-extrabold tracking-[-0.01em] [font-stretch:85%] sm:px-6"
+                className="flex items-center px-3 py-3 font-display text-xl font-extrabold tracking-[-0.01em] [font-stretch:85%] max-[359px]:px-2 sm:px-6"
               >
                 Trial<span className="text-pen">Match</span>
               </Link>
-              <span aria-hidden="true" />
               {/* Reads the session; the rest of the page prerenders without it. */}
               <Suspense fallback={<div className="h-14" />}>
-                <UserMenu />
+                <HeaderNav />
               </Suspense>
             </header>
             <TRPCReactProvider>{children}</TRPCReactProvider>
