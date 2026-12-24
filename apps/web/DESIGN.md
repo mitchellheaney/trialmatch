@@ -289,7 +289,7 @@ The ranked trials of a saved run at `/history/<id>`, opened by a Part header. A 
 - The checklist is static here: nothing in the app draws in.
 
 ### History list
-`/history` lists saved runs newest first as a ruled list on the trial rows' code column: the day in pen display type over the short month in that column, then the title (Archivo bold) and a fine line with the time and trial count, and a pen arrow at the right. Each row is one link; hover fills it with Field Tint. Times are in the reader's timezone (UTC, named, in the prerendered HTML). The list shows only titles; the note and trials load when a run is opened.
+`/history` lists saved runs newest first as a ruled list on the trial rows' code column: the day in pen display type over the short month in that column, then the title (Archivo bold) and a fine line with the time and trial count, and a pen arrow at the right. Each row is one link; hover fills it with Field Tint. A delete cell sits beside the link behind a vertical rule: a muted drawn trash can that darkens on Field Tint when hovered, which swaps in place to "Delete?" with a pen Delete button and a Cancel (Escape also cancels) before anything is removed. Times are in the reader's timezone (UTC, named, in the prerendered HTML). The list shows only titles; the note and trials load when a run is opened.
 
 ### Source Note
 The synthetic patient note on ruled lines (a 1.75rem repeating Dropout Rule), captioned "Source document" and "Example · synthetic patient". Phrases the checker quotes carry a Highlighter Yellow stroke sitting low (60%) on the line, in step with their row.

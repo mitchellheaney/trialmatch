@@ -33,4 +33,16 @@ export const historyRouter = createTRPCRouter({
       // Only match.run writes this column, from the parsed agent response.
       return { ...run, trials: run.trials as RankedTrial[] };
     }),
+
+  /** Deletes one of the user's saved runs; a missing or foreign id deletes nothing. */
+  remove: protectedProcedure
+    .input(z.object({ id: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const result = await ctx.db
+        .deleteFrom("matchRuns")
+        .where("id", "=", input.id)
+        .where("userId", "=", ctx.user.id)
+        .executeTakeFirst();
+      return { deleted: Number(result.numDeletedRows) > 0 };
+    }),
 });

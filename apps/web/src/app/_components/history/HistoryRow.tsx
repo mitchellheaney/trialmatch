@@ -1,12 +1,14 @@
 import Link from "next/link";
 
+import { DeleteRunButton } from "~/app/_components/history/DeleteRunButton";
 import { LocalTime } from "~/app/_components/ui/LocalTime";
 import { PenArrow } from "~/app/_components/ui/PenArrow";
 import { trialCountLabel } from "~/lib/trialCount";
 
 /**
- * One saved run in the history list: a single link, laid out on the trial
- * rows' code column, with the date in that column and the title beside it.
+ * One saved run in the history list: a link laid out on the trial rows' code
+ * column, with the date in that column and the title beside it, then a
+ * delete cell beside the link (never inside it).
  */
 export function HistoryRow({
   id,
@@ -22,10 +24,10 @@ export function HistoryRow({
   const at = createdAt.toISOString();
 
   return (
-    <li className="border-b border-rule">
+    <li className="flex border-b border-rule">
       <Link
         href={`/history/${id}`}
-        className="group grid grid-cols-[3.5rem_minmax(0,1fr)_auto] -outline-offset-2 transition-colors hover:bg-field sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]"
+        className="group grid min-w-0 flex-1 grid-cols-[3.5rem_minmax(0,1fr)_auto] -outline-offset-2 transition-colors hover:bg-field sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]"
       >
         <span className="flex flex-col items-center justify-center gap-1 border-r border-rule py-4 leading-none">
           <LocalTime
@@ -59,6 +61,7 @@ export function HistoryRow({
           />
         </span>
       </Link>
+      <DeleteRunButton id={id} title={title} />
     </li>
   );
 }

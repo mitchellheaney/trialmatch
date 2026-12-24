@@ -70,6 +70,9 @@ describe("history", () => {
     await expect(signedOut.history.get({ id: RUN_ID })).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
+    await expect(
+      signedOut.history.remove({ id: RUN_ID }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     expect(queries).toEqual([]);
   });
 
@@ -121,6 +124,19 @@ describe("history", () => {
     await expect(caller.history.get({ id: "1 or 1=1" })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+    await expect(
+      caller.history.remove({ id: "1 or 1=1" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     expect(queries).toEqual([]);
+  });
+
+  it("deletes a run only when it is the caller's", async () => {
+    await caller.history.remove({ id: RUN_ID });
+
+    const [query] = queries;
+    expect(query!.sql).toMatch(
+      /^delete from "match_runs" where "id" = \$1 and "user_id" = \$2/,
+    );
+    expect(query!.parameters).toEqual([RUN_ID, USER.id]);
   });
 });
