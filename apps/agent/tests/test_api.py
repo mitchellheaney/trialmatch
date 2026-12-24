@@ -19,7 +19,7 @@ from test_note import PROFILE
 from test_note import reply as parse_reply
 from test_retrieve import SEEN, index, point
 
-from trialmatch_agent.api import app, get_pipeline
+from trialmatch_agent.api import app, get_encoders, get_pipeline
 from trialmatch_agent.config import ScoreWeights, Settings, get_settings
 from trialmatch_agent.encoders.embedding_spec import CURRENT_SPEC
 from trialmatch_agent.encoders.trial_text import TrialText
@@ -205,6 +205,40 @@ def test_index_status_of_an_empty_index_is_null(client: QdrantClient) -> None:
 
 def test_index_status_needs_the_agent_token(client: QdrantClient) -> None:
     assert index_status(client, token=None).status_code == 401
+
+
+class WarmFake:
+    def __init__(self) -> None:
+        self.warmed = 0
+
+    async def warm(self) -> None:
+        self.warmed += 1
+
+
+def warm(token: str | None = TOKEN) -> tuple[httpx2.Response, WarmFake]:
+    encoders = WarmFake()
+    app.dependency_overrides[get_settings] = settings
+    app.dependency_overrides[get_encoders] = lambda: encoders
+    headers = {} if token is None else {"Authorization": f"Bearer {token}"}
+    try:
+        return TestClient(app).post("/warm", headers=headers), encoders
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_warm_starts_the_gpu_once_and_accepts() -> None:
+    response, encoders = warm()
+
+    assert response.status_code == 202
+    assert response.content == b""
+    assert encoders.warmed == 1
+
+
+def test_warm_needs_the_agent_token() -> None:
+    response, encoders = warm(token=None)
+
+    assert response.status_code == 401
+    assert encoders.warmed == 0
 
 
 @pytest.mark.parametrize(

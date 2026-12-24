@@ -180,6 +180,23 @@ export async function runMatch(note: string): Promise<MatchResult> {
   return result.data;
 }
 
+/**
+ * Ask the agent to start its GPU so the user's next match skips the cold
+ * start. Best effort: a failure is logged and never thrown.
+ */
+export async function warmAgent(): Promise<void> {
+  const response = await fetch(`${env.AGENT_URL.replace(/\/+$/, "")}/warm`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${env.AGENT_TOKEN}` },
+    signal: AbortSignal.timeout(10_000),
+  }).catch(() => null);
+  if (!response?.ok) {
+    console.error(
+      `[agent] POST /warm failed: ${response ? `status ${response.status}` : "network error"}`,
+    );
+  }
+}
+
 const indexStatus = z.object({
   refreshed_at: z.iso.datetime({ offset: true }).nullable(),
 });

@@ -91,8 +91,15 @@ def api() -> FastAPI:
 
 
 # A T4 is Modal's cheapest GPU and its 16 GB holds all three BERT-base models
-# (about 1.3 GB in fp32) with room for 512-token batches.
-@app.cls(gpu="T4", image=encoders_image, volumes={str(WEIGHTS_DIR): weights_volume})
+# (about 1.3 GB in fp32) with room for 512-token batches. Modal's default idle
+# window (about 60 s) means nearly every user boots a T4; 5 minutes covers
+# pasting a note after /match wakes it, the run, and a follow-up run.
+@app.cls(
+    gpu="T4",
+    image=encoders_image,
+    volumes={str(WEIGHTS_DIR): weights_volume},
+    scaledown_window=300,
+)
 class Encoders:
     """MedCPT on a GPU: article and query vectors and cross-encoder scores."""
 

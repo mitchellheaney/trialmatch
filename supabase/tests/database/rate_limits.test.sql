@@ -1,5 +1,5 @@
 begin;
-select plan(9);
+select plan(12);
 
 insert into auth.users (id, email)
 values
@@ -53,6 +53,24 @@ select is(
    where user_id = '00000000-0000-0000-0000-00000000000a' and action = 'match'),
   true,
   'match runs are counted per hour'
+);
+select is(
+  (select bool_and(private.check_rate_limit('00000000-0000-0000-0000-00000000000a', 'warm_gpu'))
+   from generate_series(1, 20)),
+  true,
+  'the first 20 GPU wakes in a window are allowed, after match runs are used up'
+);
+select is(
+  private.check_rate_limit('00000000-0000-0000-0000-00000000000a', 'warm_gpu'),
+  false,
+  'the 21st GPU wake in a window is refused'
+);
+select is(
+  (select window_start = date_trunc('hour', now())
+   from private.rate_limits
+   where user_id = '00000000-0000-0000-0000-00000000000a' and action = 'warm_gpu'),
+  true,
+  'GPU wakes are counted per hour'
 );
 select throws_ok(
   $$select private.check_rate_limit('00000000-0000-0000-0000-00000000000a', 'anything_else')$$,

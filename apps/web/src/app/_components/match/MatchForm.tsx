@@ -2,7 +2,7 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useTransition } from "react";
+import { type FormEvent, useEffect, useTransition } from "react";
 
 import { MatchProgress } from "~/app/_components/match/MatchProgress";
 import { Button } from "~/app/_components/ui/Button";
@@ -12,6 +12,12 @@ import { Label } from "~/app/_components/ui/Label";
 import { Textarea } from "~/app/_components/ui/Textarea";
 import { MAX_NOTE_CHARS } from "~/lib/patientNote";
 import { useTRPC } from "~/trpc/react";
+
+// The GPU idles down 5 minutes after its last call. Next keeps /match mounted
+// while hidden and reruns this effect on each return, so a return after 2
+// minutes wakes it again, leaving time to paste a note before it would sleep.
+const WAKE_AGAIN_AFTER_MS = 2 * 60_000;
+let wokeAt = -Infinity;
 
 type MatchError = { message: string; data?: { code: string } | null };
 
@@ -41,6 +47,12 @@ export function MatchForm() {
       onSuccess: ({ id }) => startOpening(() => router.push(`/history/${id}`)),
     }),
   );
+  const { mutate: warm } = useMutation(trpc.match.warm.mutationOptions());
+  useEffect(() => {
+    if (Date.now() - wokeAt < WAKE_AGAIN_AFTER_MS) return;
+    wokeAt = Date.now();
+    warm();
+  }, [warm]);
   // Not `isSuccess`: Next.js keeps this page mounted after you leave it, so
   // a finished run must not leave the form locked when you come back.
   const busy = run.isPending || opening;

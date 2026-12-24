@@ -32,6 +32,12 @@ class RemoteEncoders:
         vectors: list[list[float]] = self._encoders.embed_queries.remote(list(queries))
         return vectors
 
+    async def warm(self) -> None:
+        """Start a GPU container without waiting, so the next call skips the boot."""
+        # embed_queries, not a dedicated method: the local agent looks up the
+        # deployed app, which has only the methods of the last deploy.
+        await self._encoders.embed_queries.spawn.aio(["warm"])
+
     def rerank(self, query: str, documents: Sequence[str]) -> list[float]:
         """One cross-encoder score per document, computed on the GPU class."""
         scores: list[float] = self._encoders.rerank.remote(query, list(documents))

@@ -365,3 +365,40 @@ describe("match.run", () => {
     },
   );
 });
+
+describe("match.warm", () => {
+  it("asks the agent to start its GPU with the shared token", async () => {
+    agent.mockResolvedValue(new Response(null, { status: 202 }));
+
+    await caller.match.warm();
+
+    expect(agent).toHaveBeenCalledOnce();
+    const request = new Request(...agent.mock.calls[0]!);
+    expect(request.url).toBe("https://agent.test/warm");
+    expect(request.method).toBe("POST");
+    expect(request.headers.get("authorization")).toBe(`Bearer ${AGENT_TOKEN}`);
+    expect(rateLimitCalls).toEqual([[USER.id, "warm_gpu"]]);
+  });
+
+  it("does nothing, without an error, once the caller is rate limited", async () => {
+    allowed = false;
+
+    await expect(caller.match.warm()).resolves.toBeUndefined();
+    expect(agent).not.toHaveBeenCalled();
+  });
+
+  it("succeeds when the agent cannot be reached", async () => {
+    agent.mockRejectedValue(new TypeError("fetch failed"));
+
+    await expect(caller.match.warm()).resolves.toBeUndefined();
+  });
+
+  it("rejects a signed-out caller without waking the GPU", async () => {
+    const signedOut = createCaller({ ...context, user: null });
+    await expect(signedOut.match.warm()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(rateLimitCalls).toEqual([]);
+    expect(agent).not.toHaveBeenCalled();
+  });
+});
