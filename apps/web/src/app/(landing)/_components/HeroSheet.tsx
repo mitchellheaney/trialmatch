@@ -1,10 +1,11 @@
 import { CheckRun, ReplayButton } from "~/app/(landing)/_components/CheckRun";
 import { Checklist } from "~/app/_components/ui/Checklist";
-import { Disclaimer } from "~/app/_components/ui/Disclaimer";
 import { MarginNote } from "~/app/_components/ui/MarginNote";
+import { IndexFreshness } from "~/app/(landing)/_components/IndexFreshness";
 import { SourceNote } from "~/app/(landing)/_components/SourceNote";
 import { Stamp } from "~/app/_components/ui/Stamp";
 import { heroCase } from "~/app/(landing)/_content/cases";
+import { indexRefreshedAt } from "~/server/agent";
 
 const HEADER_FIELDS = [
   {
@@ -18,10 +19,11 @@ const HEADER_FIELDS = [
 
 /**
  * Part A. The first viewport: headline, the one-line offer and the primary
- * action, then the sheet filling itself in against a synthetic note, closed
- * by the form's signature row.
+ * action, then the sheet filling itself in against a synthetic note.
  */
-export function HeroSheet() {
+export async function HeroSheet() {
+  const refreshedAt = await indexRefreshedAt();
+
   return (
     <section aria-labelledby="hero-title">
       <div className="grid border-b border-rule-strong lg:grid-cols-12">
@@ -47,7 +49,6 @@ export function HeroSheet() {
               See four example screenings
             </a>
           </div>
-          <Disclaimer className="mt-4" />
         </div>
         <div className="hidden flex-col border-t border-rule sm:flex lg:col-span-4 lg:border-t-0">
           <dl className="grid sm:grid-cols-3 lg:grid-cols-1">
@@ -71,6 +72,9 @@ export function HeroSheet() {
                     >
                       [{field.source}]
                     </a>
+                  ) : null}
+                  {i === 0 && refreshedAt ? (
+                    <IndexFreshness refreshedAt={refreshedAt} />
                   ) : null}
                 </dd>
               </div>
@@ -105,25 +109,6 @@ export function HeroSheet() {
           <SourceNote caseFile={heroCase} />
         </div>
       </CheckRun>
-
-      <div className="grid gap-x-6 gap-y-5 border-t border-rule-strong bg-field px-4 py-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_5rem_7rem_auto] lg:items-end">
-        <div className="hidden lg:block">
-          <div className="h-8 border-b border-ink" />
-          <span className="field-label mt-1 block">Screener signature</span>
-        </div>
-        <div className="hidden lg:block">
-          <div className="h-8 border-b border-ink" />
-          <span className="field-label mt-1 block">Initials</span>
-        </div>
-        <div className="hidden lg:block">
-          <div className="h-8 border-b border-ink" />
-          <span className="field-label mt-1 block">Date</span>
-        </div>
-        <div className="flex flex-col gap-3 lg:items-end">
-          <Stamp href="/signup?next=/match">Sign up and screen</Stamp>
-          <Disclaimer className="lg:max-w-[38ch] lg:text-right" />
-        </div>
-      </div>
     </section>
   );
 }

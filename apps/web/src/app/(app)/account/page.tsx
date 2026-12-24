@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Account · TrialMatch" };
 export default function AccountPage() {
   return (
     <main className="flex flex-1 flex-col">
-      <PageHeader form="TM-04" title="Account" />
+      <PageHeader title="Account" />
       <Suspense fallback={<AccountSkeleton />}>
         <AccountDetails />
       </Suspense>

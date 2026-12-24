@@ -1,5 +1,4 @@
 import { FieldChip } from "~/app/_components/ui/FieldChip";
-import { MarginNote } from "~/app/_components/ui/MarginNote";
 import { PartHeader } from "~/app/_components/ui/PartHeader";
 
 const FINDINGS = [
@@ -25,7 +24,8 @@ const FINDINGS = [
 
 /**
  * Part B: why screening stalls, as a findings table. Each finding is one
- * sentence with its figure set inline, and its source as a field.
+ * sentence with its figure set inline, and its source as a field; the
+ * closing row draws the conclusion.
  */
 export function Findings() {
   return (
@@ -58,10 +58,30 @@ export function Findings() {
           </li>
         ))}
       </ol>
-      <MarginNote className="px-4 pt-6 sm:px-6 sm:pl-[calc(4.5rem+1.5rem)]">
-        One patient means dozens of criteria per trial, across hundreds of
-        candidates. TrialMatch does the first read and shows its work.
-      </MarginNote>
+      <div
+        data-scroll-reveal
+        className="grid grid-cols-[3.5rem_1fr] border-b border-rule-strong bg-field sm:grid-cols-[4.5rem_1fr]"
+      >
+        <span className="flex items-start justify-center border-r border-rule py-6 text-pen sm:py-7">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
+            <path
+              d="M6 3.5c-.3 5.6.4 10.1 3.8 11.2 2.4.8 6.1.3 9.7.3M19.5 15l-4-3.8M19.5 15l-4 3.8"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </span>
+        <p className="max-w-[46ch] px-4 py-5 font-display text-xl leading-snug font-semibold text-balance text-ink [font-stretch:88%] sm:px-6 sm:py-6 sm:text-2xl">
+          One patient means dozens of criteria per trial, across hundreds of
+          candidates.{" "}
+          <span className="text-pen">
+            TrialMatch does the first read and shows its work.
+          </span>
+        </p>
+      </div>
     </section>
   );
 }

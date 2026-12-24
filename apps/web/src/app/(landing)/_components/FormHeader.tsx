@@ -7,10 +7,10 @@ const NAV = [
   { href: "#method", label: "Method" },
 ];
 
-/** The sheet's header block: wordmark, form number, navigation cells. */
+/** The sheet's header block: wordmark and navigation cells. */
 export function FormHeader() {
   return (
-    <header className="grid grid-cols-[1fr_auto] border-b border-rule-strong lg:grid-cols-[auto_1fr_repeat(3,auto)_auto_auto]">
+    <header className="grid grid-cols-[1fr_auto] border-b border-rule-strong lg:grid-cols-[1fr_repeat(3,auto)_auto_auto]">
       <a
         href="#top"
         aria-label="TrialMatch, back to top"
@@ -18,10 +18,6 @@ export function FormHeader() {
       >
         Trial<span className="text-pen">Match</span>
       </a>
-      <div className="hidden flex-col justify-center border-l border-rule px-4 lg:flex">
-        <span className="field-label">Form TM-01</span>
-        <span className="text-sm font-medium">Eligibility pre-screen</span>
-      </div>
       <nav aria-label="Sections" className="contents">
         {NAV.map((item) => (
           <a

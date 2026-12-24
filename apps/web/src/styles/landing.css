@@ -128,12 +128,14 @@
 }
 
 /*
- * Scroll-driven pen strokes for the flow diagram connectors. Without support
+ * Scroll-driven pen strokes: the flow diagram connectors and the Unknown
+ * example's ring, drawn as they scroll into view. Without support
  * (or with reduced motion) the lines are simply drawn.
  */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    [data-scroll-ink] {
+    [data-scroll-ink],
+    [data-scroll-mark] path {
       stroke-dasharray: 1;
       animation: ink-draw linear both;
       animation-timeline: view();
@@ -176,5 +178,25 @@
   ::view-transition-old(case-sheet),
   ::view-transition-new(case-sheet) {
     animation: none;
+  }
+}
+
+/*
+ * The index-freshness dot: a slow ring that spreads and fades, the one
+ * looping motion on the page, because it reports a live system. Shown only
+ * while the daily sync is on time; still under reduced motion.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .live-pulse {
+    animation: live-pulse 2.4s var(--ease-out-expo) infinite;
+  }
+}
+
+@keyframes live-pulse {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--met) 55%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 7px color-mix(in oklch, var(--met) 0%, transparent);
   }
 }

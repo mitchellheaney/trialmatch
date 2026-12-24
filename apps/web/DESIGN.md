@@ -150,7 +150,7 @@ Scope: all of `apps/web`, the landing page (`(landing)` route group) and the app
 
 **Creative North Star: "The Screening Form"**
 
-The whole page is one long eligibility screening sheet lying on a desk: a bright form-white page ruled in dropout blue, printed in navy ink, and marked by a single ballpoint blue pen. Everything a reader meets is a form device: header blocks with a form number, ruled cells with small-caps field labels, numbered criterion rows (I1, I2, E1), lettered parts (Part A to Part F), initials-and-date boxes, and a signature line where the reader signs on. The checklist fills itself in, row by row, against a synthetic patient note, so the product's argument (every criterion checked, every answer shown, unknown when the note is silent) is demonstrated rather than claimed.
+The whole page is one long eligibility screening sheet lying on a desk: a bright form-white page ruled in dropout blue, printed in navy ink, and marked by a single ballpoint blue pen. Everything a reader meets is a form device: ruled cells with small-caps field labels, numbered criterion rows (I1, I2, E1), lettered parts (Part A to Part F), and a signature line where the reader signs on at the close. There are no form numbers: a code the reader cannot decode is noise. The checklist fills itself in, row by row, against a synthetic patient note, so the product's argument (every criterion checked, every answer shown, unknown when the note is silent) is demonstrated rather than claimed.
 
 Density is that of a working document: tight ruled cells, generous only where a part opens. Depth comes from the paper sitting on the desk and from rules, never from cards floating on a canvas. The page refuses the category default for health-tech marketing: teal gradient hero, product screenshot, stat counters, logo row and feature-card grid.
 
@@ -177,14 +177,14 @@ A cool, low-chroma paper-and-ink palette with exactly one saturated voice (the p
 - **Highlighter Yellow** (`highlight`): the highlighter stroke over quoted phrases in the source note, and text selection. Never a fill for UI chrome.
 
 ### Tertiary (verdict outcomes)
-- **Chart Green** (`met`): outcome text when a row is good for the patient (an inclusion met, or an exclusion not met).
+- **Chart Green** (`met`): outcome text when a row is good for the patient (an inclusion met, or an exclusion not met), and the index-freshness dot while the sync is on time.
 - **Exclusion Red** (`notmet`): outcome text when a criterion rules the patient out (an exclusion met, or an inclusion not met).
-- **Amber Unknown** (`unknown`): outcome text for Unknown, the Unknown ring illustration, and the `unknown` FieldChip tone ("Request").
+- **Amber Unknown** (`unknown`): outcome text for Unknown, the Unknown column of the Part E example, the `unknown` FieldChip tone ("Request"), and the index-freshness dot once the sync is overdue.
 
 ### Neutral
 - **Desk** (`desk`): the page ground behind the sheet, and the scrollbar track.
 - **Form White** (`paper`): the sheet itself, Stamp outline fill, verdict boxes, FieldChip value cells.
-- **Field Tint** (`field`): column-head rows, label cells, signature strip, unselected tabs, dashed aside boxes, outline-Stamp hover.
+- **Field Tint** (`field`): column-head rows, label cells, the findings conclusion row, unselected tabs, dashed aside boxes, outline-Stamp hover.
 - **Dropout Rule** (`rule`): the default hairline. It is the global `border-color`, so every border is a form rule unless stated.
 - **Strong Rule** (`rule-strong`): structural rules: sheet edge, header block bottom, Part header rows, column-head underline, verdict-box outlines, flow connectors, scrollbar thumb.
 - **Navy Print** (`ink`): all primary type, the Part letter cell, signature and closing rules.
@@ -244,7 +244,7 @@ Flat paper on a desk. The sheet is the only lifted object, with a two-layer navy
 
 ## Shapes
 
-Square corners. Every cell, field, chip, stamp, verdict box and Part header is a right-angled ruled rectangle (0px). The single exception is the folder tab on the case-file switcher (3px top corners), because a folder tab is rounded in the world it comes from. Circles appear only as drawn marks: the Unknown ring and small ring bullets for "unknown" notes.
+Square corners. Every cell, field, chip, stamp, verdict box and Part header is a right-angled ruled rectangle (0px). The single exception is the folder tab on the case-file switcher (3px top corners), because a folder tab is rounded in the world it comes from. Circles appear only as drawn marks (the Unknown ring and small ring bullets for "unknown" notes) and as the index-freshness dot.
 
 Borders are hairline (1px) by default; Stamps take a 2px border plus the inset second rule; the closing section is bounded by 2px navy rules top and bottom, like the signature block of a printed form. Dashed borders mark asides and set-aside material ("Set aside", "Kept on file", unknown notes). Hand-drawn SVG strokes (ticks, crosses, rings, arrows, the signature) use round caps and joins, 1.8px to 2.4px at icon size.
 
@@ -257,7 +257,7 @@ The page's only button shape: a rubber-stamped box.
 - **Outline:** Form White fill, navy border and lettering; used for navigation-weight actions (the header "Sign up").
 - **Hover / Focus / Active:** solid deepens to Pressed Ballpoint; outline fills with Field Tint; 150ms ease-out on background, transform and shadow; pressing nudges it down 1px. Focus is the global 2px pen outline, offset 4px.
 - **Secondary action:** a pen text link with a 1px underline at 0.2em offset ("See four example screenings", "I already have an account"), never a second stamp.
-- Every primary Stamp has the disclaimer printed beside or beneath it.
+- The closing Stamp has the disclaimer printed beneath it; the hero Stamp relies on the footer's full disclaimer.
 
 ### Chips (FieldChip)
 A fact set as a filled-in form field.
@@ -269,7 +269,7 @@ A fact set as a filled-in form field.
 A form part's header row: the part letter (A to F) in its own Navy Print cell (3.5rem wide, 4.5rem from sm; Archivo bold 1.5rem, `wdth` 80, white), the headline beside it, and an optional aside cell at the right from sm. Strong Rules above and below. Every section opens with one.
 
 ### Form Header
-The sheet's header block: wordmark ("Trial" in ink, "Match" in pen, Archivo extrabold `wdth` 85), a "Form TM-01 / Eligibility pre-screen" field cell, then navigation cells divided by rules. Nav items are 0.875rem medium; hover fills the cell with Field Tint and turns the text pen. Below lg only the wordmark, "Sign in" (from sm) and the outline Stamp remain.
+The sheet's header block: wordmark ("Trial" in ink, "Match" in pen, Archivo extrabold `wdth` 85), then navigation cells divided by rules. Nav items are 0.875rem medium; hover fills the cell with Field Tint and turns the text pen. Below lg only the wordmark, "Sign in" (from sm) and the outline Stamp remain.
 
 ### Checklist and Verdict Marks
 The signature component, shared by the landing page and the match results: numbered inclusion (I1), exclusion (E1) and unlabelled (C1) rows under a Field Tint column-head row.
@@ -295,13 +295,16 @@ An aside in the margin: a hand-drawn pen arrow pointing back at the content, the
 Folder tabs (3px top corners) over the case sheet. Selected tab is Form White with a Strong Rule border that merges into the sheet; unselected tabs are Field Tint, overlap by 1px, and wash to Pen Wash on hover. Arrow keys move between tabs. Switching pulls a new sheet from the folder via a view transition.
 
 ### Signature Block
-Blank ruled lines with labels beneath ("Screener signature", "Initials", "Date"), on Field Tint at the foot of the hero sheet and between 2px navy rules at the close, where a pen signature draws itself in as it scrolls into view. The primary Stamp and disclaimer sit at the end of the row.
+Ruled lines with labels beneath ("Screener signature", "Date") between 2px navy rules at the close, where a pen signature draws itself in as it scrolls into view. The closing Stamp and disclaimer sit above and below it.
+
+### Index freshness
+In the hero's "Trials on file" cell: an 8px dot and "Refreshed 23 Dec, 5:00 pm AEDT", the last time the daily sync refreshed the trial index, in the reader's own timezone (UTC in the prerendered HTML). The dot pulses Chart Green while the sync is on time (under 36 hours) and turns Amber Unknown, still, once it is overdue. It is hidden when the agent cannot say. The pulse is the page's one looping motion, allowed because it reports a live system (user decision, 2026-12-24).
 
 ### Motion grammar
 - **Pen-stroke draw:** SVG paths set `pathLength=1` and animate `stroke-dashoffset` 1 to 0 (520ms, `cubic-bezier(0.16, 1, 0.3, 1)`).
 - **Evidence lift:** opacity, 0.35rem rise, 3px blur and a left-to-right clip reveal (700ms, same ease).
 - **The checking run:** inside `.run`, each row is scanned (Pen Wash, ease-in-out over one step), the "now" pointer visits, the note phrase is highlighted (+120ms), the mark draws (+260ms, second cross stroke +420ms), the evidence lifts (+380ms), then the result lifts after the last row. Timing is driven by `--start` (500ms hero, 250ms case files), `--step` (900ms hero, 650ms case files) and `--row`. It plays once; replay remounts it.
-- **Scroll reveals:** flow connectors, the Unknown ring and the closing signature draw on a CSS view timeline (`entry 10%` to `cover 45%`); findings rows and flow steps lift (`entry 0%` to `entry 60%`). Only where `animation-timeline: view()` is supported.
+- **Scroll reveals:** flow connectors, the Part E example's Unknown mark and the closing signature draw on a CSS view timeline (`entry 10%` to `cover 45%`); findings rows and flow steps lift (`entry 0%` to `entry 60%`). Only where `animation-timeline: view()` is supported.
 - **Case switch:** view transition, old sheet out 220ms ease-in rising 0.5rem, new sheet in 420ms expo rising from 0.75rem.
 - **Reduced motion:** every animation is gated behind `prefers-reduced-motion: no-preference`. The marks, evidence and highlights are in their finished state by default, so no-JS, reduced motion and print all see the completed form. Smooth scroll and view transitions are switched off under `reduce`.
 
@@ -318,7 +321,7 @@ Blank ruled lines with labels beneath ("Screener signature", "Initials", "Date")
 ### Don't:
 - **Don't** use the category default: teal gradient hero, product screenshot, stat counters, logo row or feature-card grid.
 - **Don't** round corners, float cards or add shadows inside the sheet; the folder tab's 3px corners and the sheet's own shadow are the only exceptions.
-- **Don't** introduce a second saturated accent, or use verdict hues for anything but outcome text, the Unknown ring and the unknown chip tone.
+- **Don't** introduce a second saturated accent, or use verdict hues for anything but outcome text, the Unknown column, the unknown chip tone and the index-freshness dot.
 - **Don't** add dark-mode tokens; the form is a light object by decision.
-- **Don't** loop or repeat motion: the check runs once per mount, and scroll reveals are tied to the view timeline.
+- **Don't** loop or repeat motion: the check runs once per mount, and scroll reveals are tied to the view timeline. The index-freshness pulse is the one exception.
 - **Don't** use raw palette colours; use the semantic tokens above.

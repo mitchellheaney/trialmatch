@@ -1,5 +1,6 @@
 """Per-spec trials collections, the `trials` alias, and a rerunnable setup."""
 
+import datetime
 import json
 import logging
 import time
@@ -116,6 +117,24 @@ def alias_target(client: QdrantClient) -> str | None:
         if alias.alias_name == ALIAS:
             return alias.collection_name
     return None
+
+
+def last_refreshed(client: QdrantClient) -> datetime.datetime | None:
+    """When the sync last saw a trial in the live collection; None if it is empty.
+
+    Every run stamps each trial it fetches with its start time, so the newest
+    stamp is the start of the last run that reached CT.gov.
+    """
+    points, _ = client.scroll(
+        ALIAS,
+        limit=1,
+        order_by=qm.OrderBy(key="last_seen_at", direction=qm.Direction.DESC),
+        with_payload=["last_seen_at"],
+        with_vectors=False,
+    )
+    if not points or points[0].payload is None:
+        return None
+    return datetime.datetime.fromisoformat(points[0].payload["last_seen_at"])
 
 
 def point_alias(client: QdrantClient, collection: str) -> bool:

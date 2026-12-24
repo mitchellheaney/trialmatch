@@ -3,8 +3,9 @@ import type { ReactNode, Ref } from "react";
 import { cn } from "~/lib/cn";
 
 /**
- * A form part's header row: the part letter in its own ruled cell, the title
- * beside it, as on a printed case report form.
+ * A form part's header row: the part letter in its own ruled navy cell, the
+ * title beside it, as on a printed case report form. Without a letter the
+ * cell stays as a plain navy block.
  */
 export function PartHeader({
   part,
@@ -14,7 +15,7 @@ export function PartHeader({
   aside,
   className,
 }: {
-  part: string;
+  part?: string;
   id?: string;
   /** Pass a ref to move focus to the heading from code. */
   headingRef?: Ref<HTMLHeadingElement>;

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { TRPCError } from "@trpc/server";
+import { cacheLife } from "next/cache";
 import { z } from "zod";
 
 import { env } from "~/env";
@@ -145,4 +146,34 @@ export async function runMatch(note: string): Promise<MatchResult> {
       : matchFailure("unavailable", "unexpected response body");
   }
   return result.data;
+}
+
+const indexStatus = z.object({
+  refreshed_at: z.iso.datetime({ offset: true }).nullable(),
+});
+
+/**
+ * When the daily sync last refreshed the trial index from ClinicalTrials.gov,
+ * as an ISO UTC timestamp, or null if the agent cannot say. Cached for an
+ * hour so the static landing page never waits on a cold agent per request.
+ */
+export async function indexRefreshedAt(): Promise<string | null> {
+  "use cache";
+  cacheLife("hours");
+
+  const response = await fetch(
+    `${env.AGENT_URL.replace(/\/+$/, "")}/index-status`,
+    {
+      headers: { authorization: `Bearer ${env.AGENT_TOKEN}` },
+      signal: AbortSignal.timeout(20_000),
+    },
+  ).catch(() => null);
+  if (!response?.ok) {
+    console.error(
+      `[agent] GET /index-status failed: ${response ? `status ${response.status}` : "network error"}`,
+    );
+    return null;
+  }
+  const result = indexStatus.safeParse(await response.json().catch(() => null));
+  return result.success ? result.data.refreshed_at : null;
 }

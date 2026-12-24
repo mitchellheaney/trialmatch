@@ -5,6 +5,7 @@ The same FastAPI app runs locally under uvicorn and on Modal via
 """
 
 import asyncio
+import datetime
 import hmac
 import logging
 from collections.abc import AsyncIterator
@@ -26,6 +27,7 @@ from trialmatch_agent.match import Pipeline, match
 from trialmatch_agent.models import MatchResponse
 from trialmatch_agent.note import InvalidNoteError, NoteParseError
 from trialmatch_agent.qdrant.client import make_qdrant_client
+from trialmatch_agent.qdrant.collection import last_refreshed
 
 
 @asynccontextmanager
@@ -46,6 +48,12 @@ class MatchRequest(BaseModel):
     """The body of POST /match."""
 
     note: str
+
+
+class IndexStatus(BaseModel):
+    """The body GET /index-status returns."""
+
+    refreshed_at: datetime.datetime | None
 
 
 def require_token(
@@ -83,6 +91,14 @@ def get_pipeline() -> Pipeline:
 def health() -> dict[str, str]:
     """Liveness check used by the web app, local dev and deploy smoke tests."""
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/index-status", dependencies=[Depends(require_token)])
+def index_status(
+    pipeline: Annotated[Pipeline, Depends(get_pipeline)],
+) -> IndexStatus:
+    """When the daily sync last refreshed the trial index, for the landing page."""
+    return IndexStatus(refreshed_at=last_refreshed(pipeline.qdrant))
 
 
 @app.post("/match", dependencies=[Depends(require_token)])

@@ -51,6 +51,13 @@ minus 10 if any exclusion is met or any inclusion is not met, minus 0.01 per
 unknown verdict. Override the weights with `SCORE_WEIGHTS` as JSON, for
 example `SCORE_WEIGHTS='{"unknown_penalty": 0.02}'`.
 
+## Index status
+
+`GET /index-status` (same bearer token) returns `{"refreshed_at": ...}`: the
+newest `last_seen_at` in the live collection, which is when the last sync run
+started fetching from CT.gov, or `null` for an empty index. The landing page
+shows it, in the reader's timezone, as proof the index is current.
+
 ## Qdrant collection
 
 Vectors from different models never share a collection. The embedding spec

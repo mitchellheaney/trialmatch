@@ -34,7 +34,6 @@ export function MatchResults({
       className="min-w-0 lg:col-span-2 lg:row-start-2"
     >
       <PartHeader
-        part="B"
         id="results-title"
         headingRef={heading}
         aside={

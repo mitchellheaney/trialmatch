@@ -9,7 +9,6 @@ export const metadata: Metadata = { title: "Log in · TrialMatch" };
 export default function LoginPage() {
   return (
     <AuthCard
-      form="TM-02"
       title="Log in"
       description="Welcome back. Log in to match patient notes to trials."
     >

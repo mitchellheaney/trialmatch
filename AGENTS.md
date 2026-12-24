@@ -245,8 +245,8 @@ plugin in Claude Code.
 
 - This is a demo, not medical advice. The disclaimer banner must stay visible on
   every app screen (`(app)` route group). The landing page (`(landing)`)
-  instead prints the disclaimer next to every primary call to action and in
-  full in the footer.
+  instead prints the disclaimer in full in the footer and beside the closing
+  call to action.
 - Only TREC and Synthea (synthetic) patients. Never real patient data.
 - When there is no evidence for an eligibility criterion, the verdict is
   "unknown". The checker never guesses.
