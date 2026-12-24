@@ -138,6 +138,9 @@ Rules:
   OAuth) run in the browser through `~/lib/supabase/client`, so Supabase's
   per-IP rate limits apply to the user, not to Vercel's servers. Supabase is
   used for auth only; app data goes through tRPC and Kysely.
+- "Continue with Google" is Google's own button (Google Identity Services)
+  plus `auth.signInWithIdToken` when `NEXT_PUBLIC_GOOGLE_CLIENT_ID` is set,
+  so Google names our domain; unset, it falls back to the OAuth redirect.
 - On the server, identify the user with `getCurrentUser()` / `requireUser()`
   from `~/server/auth` (they use `auth.getClaims()`). Never trust
   `auth.getSession()` on the server. `src/proxy.ts` refreshes the session and

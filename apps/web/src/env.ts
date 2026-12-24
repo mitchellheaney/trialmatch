@@ -27,6 +27,10 @@ export const env = createEnv({
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: z
       .string()
       .startsWith("sb_publishable_"),
+    // Google's web OAuth client ID. When set, "Continue with Google" is
+    // Google's own button; unset (preview deployments), it falls back to
+    // Supabase's OAuth redirect.
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: z.string().min(1).optional(),
   },
 
   // Next.js only inlines NEXT_PUBLIC_ variables that are referenced in full.
@@ -38,6 +42,7 @@ export const env = createEnv({
     NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
     NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY:
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    NEXT_PUBLIC_GOOGLE_CLIENT_ID: process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
   },
 
   /** `SKIP_ENV_VALIDATION=1 pnpm build` builds without real values (e.g. CI). */
