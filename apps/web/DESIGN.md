@@ -171,7 +171,7 @@ A cool, low-chroma paper-and-ink palette with exactly one saturated voice (the p
 ### Primary
 - **Ballpoint Blue** (`pen`): the screener's pen. Verdict marks, the solid Stamp, links, the "now" pointer, the Match half of the wordmark, focus rings, margin notes, the caret. If the reader can act on it or the screener wrote it, it is pen.
 - **Pressed Ballpoint** (`pen-hover`): hover state of solid Stamps and text links only.
-- **Pen Wash** (`pen-soft`): the row-scan wash while a row is being checked, and hover fill on folder tabs and the replay control.
+- **Pen Wash** (`pen-soft`): the row-scan wash while a row is being checked, hover fill on folder tabs, the replay control and filter boxes, and fold summaries (light at rest, full on hover and while open).
 
 ### Secondary
 - **Highlighter Yellow** (`highlight`): the highlighter stroke over quoted phrases in the source note, and text selection. Never a fill for UI chrome.
@@ -281,12 +281,15 @@ The signature component, shared by the landing page and the match results: numbe
 
 ### Match Results
 The ranked trials of a saved run at `/history/<id>`, opened by a Part header. A run from `/match` is saved and opened there, so a refresh keeps it.
-- Each trial is a ruled row, not a card: the rank in pen in its own cell, the title, then the VerdictBadge and FieldChips for the study link and score.
-- Its checklist sits in a native `<details>` whose summary counts the criteria in favour, ruling out and open. Only the top trial starts open.
+- Above the results, a closed fold holds the patient note the run searched, as a source document on ruled lines with its line breaks kept.
+- A filter strip sits under the Part header on the rank column: a ticked box per trial verdict (Meets, Unknown, Excluded) with its count, dashed when switched off, a minimum score from 0 to 1, "Showing X of N" and Reset while a filter is set. Filtering hides trials but keeps their original ranks.
+- Each trial is a ruled row, not a card: the rank in pen in a cell that runs the row's full height, the title, then the VerdictBadge and FieldChips for the study link and score.
+- Its checklist sits in a `Fold` (a native `<details>`) in the content column beside the rank, so an open checklist reads as inside its trial. The summary counts the criteria in favour, ruling out and open, and every trial starts closed.
+- Folds are secondary controls: the summary rests on a light Pen Wash in muted print, with a pen chevron, and deepens to full Pen Wash with ink text on hover and while open.
 - The checklist is static here: nothing in the app draws in.
 
 ### History list
-`/history` lists saved runs newest first as a ruled list on the trial rows' code column: the day in pen display type over the short month in that column, then the title (Archivo bold) and a fine line with the time and trial count, and a pen arrow at the right. Each row is one link; hover fills it with Field Tint. Times are in the reader's timezone (UTC, named, in the prerendered HTML). The note is never stored, so a saved run shows only its trials.
+`/history` lists saved runs newest first as a ruled list on the trial rows' code column: the day in pen display type over the short month in that column, then the title (Archivo bold) and a fine line with the time and trial count, and a pen arrow at the right. Each row is one link; hover fills it with Field Tint. Times are in the reader's timezone (UTC, named, in the prerendered HTML). The list shows only titles; the note and trials load when a run is opened.
 
 ### Source Note
 The synthetic patient note on ruled lines (a 1.75rem repeating Dropout Rule), captioned "Source document" and "Example · synthetic patient". Phrases the checker quotes carry a Highlighter Yellow stroke sitting low (60%) on the line, in step with their row.

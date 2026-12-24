@@ -1,9 +1,9 @@
-import { TrialResult } from "~/app/_components/match/TrialResult";
+import { RankedTrials } from "~/app/_components/match/RankedTrials";
 import { PartHeader } from "~/app/_components/ui/PartHeader";
 import { trialCountLabel } from "~/lib/trialCount";
 import type { RankedTrial } from "~/server/agent";
 
-/** The ranked trials of one saved match run, best first. */
+/** The ranked trials of one saved match run, best first, with a filter. */
 export function MatchResults({ trials }: { trials: RankedTrial[] }) {
   return (
     <section aria-labelledby="results-title" className="min-w-0">
@@ -22,11 +22,7 @@ export function MatchResults({ trials }: { trials: RankedTrial[] }) {
         {trialCountLabel(trials.length)}
       </PartHeader>
       {trials.length > 0 ? (
-        <ol>
-          {trials.map((trial, i) => (
-            <TrialResult key={trial.nctId} trial={trial} rank={i + 1} />
-          ))}
-        </ol>
+        <RankedTrials trials={trials} />
       ) : (
         <div className="px-4 py-8 sm:px-6">
           <p className="copy-lead">
