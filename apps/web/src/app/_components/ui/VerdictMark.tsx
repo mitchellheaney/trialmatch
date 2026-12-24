@@ -2,7 +2,7 @@ import { cn } from "~/lib/cn";
 import type { Verdict } from "~/lib/screening";
 
 /** One ballpoint stroke per path; `pathLength={1}` lets CSS draw it in. */
-const PATHS: Record<Verdict, string[]> = {
+export const MARK_PATHS: Record<Verdict, string[]> = {
   met: ["M4.5 12.8c1.6 1.2 3 2.7 4.2 4.6C11.3 11.6 15 7.3 20 4"],
   "not-met": [
     "M5.5 5.5c4.2 4.1 8.4 8.6 13 13.2",
@@ -33,7 +33,7 @@ export function VerdictMark({
       aria-hidden="true"
       className={cn("size-5 overflow-visible text-pen", className)}
     >
-      {PATHS[verdict].map((d, i) => (
+      {MARK_PATHS[verdict].map((d, i) => (
         <path
           key={d}
           data-ink={animate ? "" : undefined}

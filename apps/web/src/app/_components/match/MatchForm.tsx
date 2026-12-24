@@ -2,13 +2,15 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useTransition } from "react";
+import { type FormEvent, useEffect, useState, useTransition } from "react";
 
+import { MatchProgress } from "~/app/_components/match/MatchProgress";
 import { Button } from "~/app/_components/ui/Button";
 import { Disclaimer } from "~/app/_components/ui/Disclaimer";
 import { FormMessage } from "~/app/_components/ui/FormMessage";
 import { Label } from "~/app/_components/ui/Label";
 import { Textarea } from "~/app/_components/ui/Textarea";
+import { SLOW_AFTER_MS } from "~/lib/matchProgress";
 import { MAX_NOTE_CHARS } from "~/lib/patientNote";
 import { useTRPC } from "~/trpc/react";
 
@@ -43,10 +45,18 @@ export function MatchForm() {
   // Not `isSuccess`: Next.js keeps this page mounted after you leave it, so
   // a finished run must not leave the form locked when you come back.
   const busy = run.isPending || opening;
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    if (!run.isPending) return;
+    const id = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(id);
+  }, [run.isPending]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    setSlow(false);
     run.mutate({ note: String(form.get("note") ?? "") });
   }
 
@@ -71,17 +81,21 @@ export function MatchForm() {
       {run.isError && (
         <FormMessage tone="error">{errorText(run.error)}</FormMessage>
       )}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div>
         <Button type="submit" disabled={busy}>
           {busy ? "Finding trials…" : "Find matching trials"}
         </Button>
-        {/* Always mounted, so screen readers announce the text when it appears. */}
-        <p role="status" className="copy-body">
-          {run.isPending &&
-            "Checking trials against the note. This usually takes about a minute."}
-          {opening && "Saved to your history. Opening the ranked trials…"}
-        </p>
+        {busy && <MatchProgress opening={opening} />}
       </div>
+      {/* Always mounted, so screen readers announce the text when it changes. */}
+      <p role="status" className="sr-only">
+        {opening
+          ? "Saved to your history. Opening the ranked trials."
+          : run.isPending &&
+            (slow
+              ? "Still working. This is taking longer than usual."
+              : "Finding trials. This usually takes about a minute.")}
+      </p>
       <Disclaimer />
     </form>
   );

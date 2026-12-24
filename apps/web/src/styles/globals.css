@@ -14,3 +14,252 @@
     opacity: 0.75;
   }
 }
+
+/*
+ * The match wait (MatchProgress). On an 8s loop the pen marks a verdict box
+ * tick, ring, cross, each drawn, held and lifted off along its own stroke;
+ * the ring holds longest and the cross briefly, so no mark reads as the
+ * outcome. The line about the run crossfades every 5 to 6 seconds, and one
+ * band of lighter ink crosses each new line once. The only looping motion in
+ * the app, allowed because it stands in for a run that is working right now.
+ * Reduced motion keeps a still ring that pulses and opacity-only swaps.
+ */
+.match-progress {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.pen-loop [data-mark="met"],
+.pen-loop [data-mark="not-met"] {
+  visibility: hidden;
+}
+
+.progress-line-out {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pen-loop [data-mark="unknown"] {
+    animation: ring-pulse 2.4s ease-in-out infinite;
+  }
+
+  .progress-line-in {
+    animation: line-fade 240ms ease-out 200ms both;
+  }
+
+  .progress-line-out {
+    animation: line-fade-out 200ms ease-in both;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .match-progress {
+    animation: progress-open 420ms var(--ease-out-expo) both;
+  }
+
+  .pen-loop [data-mark] {
+    visibility: visible;
+  }
+
+  .pen-loop path {
+    stroke-dasharray: 1;
+    /* Longhands: Lightning CSS rewrites a shorthand with no name to `none`. */
+    animation-duration: 8s;
+    animation-iteration-count: infinite;
+    animation-fill-mode: both;
+    animation-delay: calc(var(--at) + var(--stroke) * 160ms);
+  }
+
+  .pen-loop [data-mark="met"] path {
+    --at: 0s;
+    animation-name: pen-tick;
+  }
+
+  .pen-loop [data-mark="unknown"] path {
+    --at: 2.4s;
+    animation-name: pen-ring;
+  }
+
+  .pen-loop [data-mark="not-met"] path {
+    --at: 5.8s;
+    animation-name: pen-cross;
+  }
+
+  .pen-done path {
+    stroke-dasharray: 1;
+    animation: pen-draw 520ms var(--ease-out-expo) both;
+    animation-delay: calc(var(--stroke) * 160ms);
+  }
+
+  .progress-line-in {
+    background: linear-gradient(
+        100deg,
+        var(--ink) 40%,
+        var(--ink-muted) 50%,
+        var(--ink) 60%
+      )
+      100% 0 / 250% 100%;
+    background-clip: text;
+    color: transparent;
+    /* The new line waits for the old one to clear, so they never overlap. */
+    animation:
+      line-in 600ms var(--ease-out-expo) 180ms both,
+      line-shimmer 1.6s ease-in-out 900ms both;
+  }
+
+  .progress-line-out {
+    animation: line-out 220ms cubic-bezier(0.7, 0, 0.84, 0) both;
+  }
+}
+
+@keyframes progress-open {
+  from {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/*
+ * One mark per 8s loop, starting at its --at: draw on the expo ease, hold,
+ * then lift off along the stroke on an ease-in. The opacity reaches 0 before
+ * the dash runs off the end, where its round cap would leave a dot.
+ */
+@keyframes pen-tick {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation-timing-function: var(--ease-out-expo);
+  }
+  0.5% {
+    opacity: 1;
+  }
+  7.5% {
+    stroke-dashoffset: 0;
+  }
+  22.5% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  24% {
+    opacity: 1;
+  }
+  26.5% {
+    opacity: 0;
+  }
+  27.5%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+@keyframes pen-ring {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation-timing-function: var(--ease-out-expo);
+  }
+  0.5% {
+    opacity: 1;
+  }
+  8.75% {
+    stroke-dashoffset: 0;
+  }
+  33.75% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  35.25% {
+    opacity: 1;
+  }
+  37.75% {
+    opacity: 0;
+  }
+  38.75%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+@keyframes pen-cross {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+    animation-timing-function: var(--ease-out-expo);
+  }
+  0.5% {
+    opacity: 1;
+  }
+  6.25% {
+    stroke-dashoffset: 0;
+  }
+  13.75% {
+    stroke-dashoffset: 0;
+    animation-timing-function: cubic-bezier(0.4, 0, 1, 1);
+  }
+  15.25% {
+    opacity: 1;
+  }
+  17.75% {
+    opacity: 0;
+  }
+  18.75%,
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0;
+  }
+}
+
+@keyframes pen-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ring-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes line-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4rem);
+  }
+}
+
+@keyframes line-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-0.4rem);
+  }
+}
+
+@keyframes line-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes line-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes line-shimmer {
+  to {
+    background-position: 0 0;
+  }
+}
