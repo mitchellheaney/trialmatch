@@ -21,7 +21,7 @@ export function Button({
       type={type}
       className={cn(
         variant === "text"
-          ? "field-label inline-flex items-center gap-1.5 px-2 py-1.5 text-pen transition-colors hover:bg-pen-soft disabled:opacity-45"
+          ? "field-label inline-flex items-center gap-1.5 px-2 py-1.5 text-pen transition-colors hover:bg-pen-soft disabled:opacity-45 pointer-coarse:min-h-11"
           : stampClasses({ variant, size }),
         className,
       )}

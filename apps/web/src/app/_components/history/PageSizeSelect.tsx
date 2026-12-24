@@ -33,7 +33,7 @@ export function PageSizeSelect({ pageSize }: { pageSize: PageSize }) {
               }),
             )
           }
-          className="h-9 cursor-pointer appearance-none border border-rule-strong bg-paper pr-8 pl-3 text-[0.9375rem] text-ink tabular-nums transition-colors hover:border-ink-muted focus-visible:border-pen focus-visible:shadow-[inset_0_-2px_0_var(--pen)] focus-visible:outline-none"
+          className="h-9 cursor-pointer appearance-none border border-rule-strong bg-paper pr-8 pl-3 text-base text-ink tabular-nums transition-colors hover:border-ink-muted focus-visible:border-pen focus-visible:shadow-[inset_0_-2px_0_var(--pen)] focus-visible:outline-none sm:text-[0.9375rem] pointer-coarse:h-11"
         >
           {PAGE_SIZES.map((size) => (
             <option key={size} value={size}>

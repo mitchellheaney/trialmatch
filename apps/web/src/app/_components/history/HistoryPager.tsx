@@ -68,7 +68,7 @@ function PageLink({
   children: ReactNode;
 }) {
   const className =
-    "inline-flex h-9 items-center gap-1.5 border border-rule-strong bg-paper px-3 text-sm font-medium";
+    "inline-flex h-9 items-center gap-1.5 border pointer-coarse:h-11 border-rule-strong bg-paper px-3 text-sm font-medium";
 
   if (href === null) {
     return (
