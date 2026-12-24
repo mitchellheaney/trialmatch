@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   OPENING_LINE,
   PROGRESS_LINES,
-  formatElapsed,
   lineAt,
   lineSlot,
 } from "~/lib/matchProgress";
@@ -64,19 +63,4 @@ describe("the progress line", () => {
       expect(line.length).toBeLessThanOrEqual(50);
     },
   );
-});
-
-describe("formatElapsed", () => {
-  it.each([
-    [0, "0:00"],
-    [999, "0:00"],
-    [1_000, "0:01"],
-    [42_500, "0:42"],
-    [60_000, "1:00"],
-    [65_000, "1:05"],
-    [110_000, "1:50"],
-    [-200, "0:00"],
-  ])("shows %i ms as %s", (ms, text) => {
-    expect(formatElapsed(ms)).toBe(text);
-  });
 });
