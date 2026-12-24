@@ -23,6 +23,7 @@ type GoogleIdentity = {
     callback: (response: { credential: string }) => void;
     nonce: string;
     ux_mode: "popup";
+    use_fedcm_for_button: boolean;
   }): void;
   renderButton(
     parent: HTMLElement,
@@ -72,6 +73,9 @@ export function GoogleIdentityButton({
       client_id: clientId,
       nonce: nonce.hashed,
       ux_mode: "popup",
+      // Chrome 125+ shows its own account dialog instead of a pop-up
+      // window, which pop-up blockers stop. Other browsers keep the pop-up.
+      use_fedcm_for_button: true,
       callback: ({ credential }) => void signIn(credential, nonce.raw),
     });
     const width = Math.min(Math.max(parent.offsetWidth, MIN_WIDTH), MAX_WIDTH);
@@ -94,6 +98,7 @@ export function GoogleIdentityButton({
       nonce: rawNonce,
     });
     if (error) {
+      console.error("[auth] Google sign-in failed:", error.message);
       setError(UNAVAILABLE);
       return;
     }
