@@ -1,8 +1,8 @@
 import { AccountCells } from "~/app/(landing)/_components/AccountCells";
 
 const NAV = [
+  { href: "#example", label: "Example" },
   { href: "#how-it-works", label: "How it works" },
-  { href: "#case-files", label: "Case files" },
   { href: "#method", label: "Method" },
 ];
 

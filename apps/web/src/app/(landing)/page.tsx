@@ -1,4 +1,3 @@
-import { CaseFilesSection } from "~/app/(landing)/_components/CaseFilesSection";
 import { ClosingSignature } from "~/app/(landing)/_components/ClosingSignature";
 import { Findings } from "~/app/(landing)/_components/Findings";
 import { FormFooter } from "~/app/(landing)/_components/FormFooter";
@@ -18,7 +17,6 @@ export default function LandingPage() {
           <HeroSheet />
           <Findings />
           <HowItWorks />
-          <CaseFilesSection />
           <UnknownSection />
           <MethodSection />
           <ClosingSignature />

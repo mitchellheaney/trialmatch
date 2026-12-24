@@ -17,13 +17,13 @@ const REQUESTS = [
 ];
 
 /**
- * Part E: the rule that makes the checklist trustworthy, shown on one
+ * Part D: the rule that makes the checklist trustworthy, shown on one
  * criterion the note is silent on, then the requests that would settle it.
  */
 export function UnknownSection() {
   return (
     <section aria-labelledby="unknown-title" className="mt-12 sm:mt-16">
-      <PartHeader part="E" id="unknown-title">
+      <PartHeader part="D" id="unknown-title">
         Unknown is an answer.
       </PartHeader>
       <div className="grid items-center gap-8 px-4 py-10 sm:px-6 md:grid-cols-[minmax(0,20rem)_1fr] md:gap-12 lg:py-14">
