@@ -10,7 +10,7 @@ export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
   return (
     <textarea
       className={cn(
-        "w-full border border-rule-strong bg-paper px-4 pt-[0.3rem] pb-4 text-[0.9375rem] leading-7 text-ink",
+        "w-full border border-rule-strong bg-paper px-4 pt-[0.3rem] pb-4 text-base leading-7 text-ink sm:text-[0.9375rem]",
         "bg-[repeating-linear-gradient(to_bottom,transparent_0,transparent_calc(1.75rem-1px),var(--rule)_calc(1.75rem-1px),var(--rule)_1.75rem)] bg-local",
         "transition-[border-color,box-shadow] hover:border-ink-muted",
         "focus-visible:border-pen focus-visible:shadow-[inset_0_-2px_0_var(--pen)] focus-visible:outline-none",

@@ -36,7 +36,7 @@ export async function HeaderNav() {
 
   return (
     <div className="flex">
-      <nav aria-label="Main" className="flex border-r border-rule">
+      <nav aria-label="Main" className="flex md:border-r md:border-rule">
         <NavLink href="/match" className={cell}>
           Find trials
         </NavLink>

@@ -17,10 +17,16 @@ export function FormFooter() {
           Examples on this page use synthetic patients and illustrative trials.
         </p>
         <nav aria-label="Account" className="mt-4 flex gap-5 font-semibold">
-          <Link href="/login" className="text-pen hover:underline">
+          <Link
+            href="/login"
+            className="text-pen hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+          >
             Sign in
           </Link>
-          <Link href="/signup?next=/match" className="text-pen hover:underline">
+          <Link
+            href="/signup?next=/match"
+            className="text-pen hover:underline pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
+          >
             Create an account
           </Link>
         </nav>
@@ -43,7 +49,7 @@ export function FormFooter() {
         </ol>
         <a
           href="https://github.com/mitchellheaney"
-          className="mt-6 inline-flex items-center gap-2 font-semibold text-ink hover:text-pen hover:underline"
+          className="mt-6 inline-flex items-center gap-2 font-semibold text-ink hover:text-pen hover:underline pointer-coarse:mt-4 pointer-coarse:min-h-11"
         >
           <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4">
             <path

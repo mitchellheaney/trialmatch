@@ -44,7 +44,7 @@ export async function HeroSheet() {
             </Stamp>
             <a
               href="#case-files"
-              className="text-sm font-semibold text-pen underline hover:text-pen-hover"
+              className="text-sm font-semibold text-pen underline hover:text-pen-hover pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
             >
               See four example screenings
             </a>

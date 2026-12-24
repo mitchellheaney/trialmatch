@@ -229,6 +229,8 @@ The checklist row grid is fixed: a code column (2.5rem, 3rem at lg), the criteri
 
 Breakpoints are Tailwind's defaults: sm 40rem, md 48rem, lg 64rem, xl 80rem. Smooth scroll with 1.5rem scroll padding for the in-page navigation.
 
+On phones: form fields use 16px text (15px from sm) so iOS does not zoom on focus, and on touch screens (`pointer-coarse:`) standalone links, small stamps, steppers, filter segments and pager links grow to a 44px tap height while mouse layouts stay as drawn. The results' Filter rail and a trial's rank column give way below sm: the filter bar runs full width, and an opened checklist spans under the rank as well, so the criterion column has room.
+
 **The Ruled Cell Rule.** Group with rules and cells, not with gaps and cards. If two things belong together they share a ruled box; if they are separate a rule divides them.
 
 ## Elevation & Depth
@@ -302,7 +304,7 @@ The synthetic patient note on ruled lines (a 1.75rem repeating Dropout Rule), ca
 An aside in the margin: a hand-drawn pen arrow pointing back at the content, then pen italic Archivo. For "why this matters" commentary only; one per part at most.
 
 ### Case-file Tabs
-Folder tabs (3px top corners) over the case sheet. Selected tab is Form White with a Strong Rule border that merges into the sheet; unselected tabs are Field Tint, overlap by 1px, and wash to Pen Wash on hover. Arrow keys move between tabs. Switching pulls a new sheet from the folder via a view transition.
+Folder tabs (3px top corners) over the case sheet. Selected tab is Form White with a Strong Rule border that merges into the sheet; unselected tabs are Field Tint, overlap by 1px, and wash to Pen Wash on hover. Arrow keys move between tabs. Switching pulls a new sheet from the folder via a view transition. Below `sm` the tabs become a ruled list, one full-width row per case file, each led by a square box that the open case fills with a pen square; arrow up and down move between rows there.
 
 ### Signature Block
 Ruled lines with labels beneath ("Screener signature", "Date") between 2px navy rules at the close, where a pen signature draws itself in as it scrolls into view. The closing Stamp and disclaimer sit above and below it.

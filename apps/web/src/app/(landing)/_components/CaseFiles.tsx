@@ -28,8 +28,13 @@ export function CaseFiles({ cases }: { cases: CaseFile[] }) {
   }
 
   function onKeyDown(event: KeyboardEvent, index: number) {
+    // Left/right for the folder tabs, up/down for the stacked list on phones.
     const delta =
-      event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+      event.key === "ArrowRight" || event.key === "ArrowDown"
+        ? 1
+        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+          ? -1
+          : 0;
     if (!delta) return;
     event.preventDefault();
     const next = (index + delta + cases.length) % cases.length;
@@ -42,7 +47,7 @@ export function CaseFiles({ cases }: { cases: CaseFile[] }) {
       <div
         role="tablist"
         aria-label="Example screenings"
-        className="flex overflow-x-auto border-b border-rule-strong px-2 pt-4 sm:px-6"
+        className="grid border-b border-rule-strong sm:flex sm:overflow-x-auto sm:px-6 sm:pt-4"
       >
         {cases.map((c, i) => {
           const selected = c.id === activeId;
@@ -61,22 +66,34 @@ export function CaseFiles({ cases }: { cases: CaseFile[] }) {
               onClick={() => select(c.id)}
               onKeyDown={(event) => onKeyDown(event, i)}
               className={cn(
-                "relative -mb-px shrink-0 rounded-t-[3px] border border-b-0 px-4 pt-2.5 pb-3 text-left transition-colors",
+                "flex items-center gap-3 text-left transition-colors",
+                // Phones: a ruled list, one full-width row per case file.
+                "border-b border-rule px-4 py-3 last:border-b-0",
+                // sm and up: folder tabs along the sheet's top edge.
+                "sm:relative sm:-mb-px sm:shrink-0 sm:rounded-t-[3px] sm:border sm:border-b-0 sm:px-4 sm:pt-2.5 sm:pb-3",
                 selected
-                  ? "z-10 border-rule-strong bg-paper"
-                  : "-ml-px border-rule bg-field hover:bg-pen-soft",
+                  ? "bg-paper sm:z-10 sm:border-rule-strong"
+                  : "bg-field hover:bg-pen-soft sm:-ml-px sm:border-rule",
               )}
             >
               <span
-                className={cn(
-                  "block font-display text-sm font-bold [font-stretch:88%]",
-                  selected ? "text-ink" : "text-ink-muted",
-                )}
+                aria-hidden="true"
+                className="grid size-4 shrink-0 place-items-center border border-rule-strong bg-paper sm:hidden"
               >
-                {c.screener}
+                {selected && <span className="size-2 bg-pen" />}
               </span>
-              <span className="block text-xs text-ink-muted">
-                {c.condition}
+              <span>
+                <span
+                  className={cn(
+                    "block font-display text-sm font-bold [font-stretch:88%]",
+                    selected ? "text-ink" : "text-ink-muted",
+                  )}
+                >
+                  {c.screener}
+                </span>
+                <span className="block text-xs text-ink-muted">
+                  {c.condition}
+                </span>
               </span>
             </button>
           );

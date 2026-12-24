@@ -23,7 +23,7 @@ export function ClosingSignature() {
             </Stamp>
             <Link
               href="/login"
-              className="text-sm font-semibold text-pen underline hover:text-pen-hover"
+              className="text-sm font-semibold text-pen underline hover:text-pen-hover pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
             >
               I already have an account
             </Link>

@@ -21,8 +21,8 @@ export function AccountCard() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <dl className="grid border-b border-rule sm:grid-cols-[auto_1fr_1fr]">
-        <div className="row-span-2 flex items-center border-b border-rule px-4 py-4 sm:row-span-1 sm:border-r sm:border-b-0 sm:px-6">
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] border-b border-rule sm:grid-cols-[auto_1fr_1fr]">
+        <div className="row-span-2 flex items-center border-r border-rule px-4 py-4 sm:row-span-1 sm:px-6">
           {profile?.avatarUrl ? (
             // A remote avatar from the identity provider; next/image would need
             // its host allow-listed for little gain at this size.
@@ -44,7 +44,7 @@ export function AccountCard() {
             </span>
           )}
         </div>
-        <div className="px-4 py-4 sm:border-r sm:border-rule sm:px-6">
+        <div className="min-w-0 px-4 py-4 sm:border-r sm:border-rule sm:px-6">
           <dt className="field-label">Name</dt>
           <dd className="mt-0.5 font-medium">
             {profile?.fullName || (
@@ -52,9 +52,11 @@ export function AccountCard() {
             )}
           </dd>
         </div>
-        <div className="border-t border-rule px-4 py-4 sm:border-t-0 sm:px-6">
+        <div className="min-w-0 border-t border-rule px-4 py-4 sm:border-t-0 sm:px-6">
           <dt className="field-label">Email</dt>
-          <dd className="mt-0.5 truncate font-medium">{profile?.email}</dd>
+          <dd className="mt-0.5 font-medium [overflow-wrap:anywhere]">
+            {profile?.email}
+          </dd>
         </div>
       </dl>
 
@@ -77,7 +79,9 @@ export function AccountCard() {
         action={signOut}
         className="mt-auto flex items-center justify-between gap-4 border-t border-rule-strong bg-field px-4 py-4 sm:px-6"
       >
-        <span className="copy-fine">Signed in as {profile?.email}</span>
+        <span className="copy-fine min-w-0 [overflow-wrap:anywhere]">
+          Signed in as {profile?.email}
+        </span>
         <Button type="submit" variant="outline" size="sm">
           Log out
         </Button>
